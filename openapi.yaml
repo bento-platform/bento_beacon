@@ -1,0 +1,1204 @@
+openapi: 3.0.2
+info:
+  version: 2.0.0
+  title: GA4GH Beacon API Specification
+  description: A Beacon is a web service for genetic data sharing that can be queried for  information about variants, individuals, biosamples, and other entities.
+  contact:
+    email: beacon@ga4gh.org
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+servers: []
+paths:
+  /:
+    parameters:
+      - $ref: '#/components/parameters/requestedSchema'
+    get:
+      description: Get information about the beacon
+      operationId: getBeaconRoot
+      tags:
+        - Informational endpoints
+      responses:
+        '200':
+          $ref: '#/components/responses/infoOKResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+  /info:
+    parameters:
+      - $ref: '#/components/parameters/requestedSchema'
+    get:
+      description: Get information about the beacon
+      operationId: getBeaconInfoRoot
+      tags:
+        - Informational endpoints
+      responses:
+        '200':
+          $ref: '#/components/responses/infoOKResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+  /service-info:
+    get:
+      description: Get information about the beacon using GA4GH ServiceInfo format
+      operationId: getBeaconServiceInfo
+      tags:
+        - Informational endpoints
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ga4gh-service-info-1-0-0-schema'
+  /configuration:
+    get:
+      description: TBD
+      operationId: getBeaconConfiguration
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                description: Response of a request for information about a Beacon
+                $ref: '#/components/schemas/beaconConfigurationResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+  /map:
+    get:
+      description: TBD
+      operationId: getBeaconMap
+      tags:
+        - Configuration
+      parameters: []
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                description: Response of a request for information about a Beacon
+                $ref: '#/components/schemas/beaconMapResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+  /entry_types:
+    get:
+      description: TBD
+      operationId: getEntryTypes
+      tags:
+        - Configuration
+      parameters: []
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                description: Response of a request for information about a Beacon
+                $ref: '#/components/schemas/beaconEntryTypesResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+  /filtering_terms:
+    parameters:
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/limit'
+    get:
+      description: Get the list of filtering terms handled by this beacon
+      operationId: getFilteringTerms
+      tags:
+        - Informational endpoints
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconFilteringTermsResponse'
+        default:
+          description: An unsuccessful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/beaconErrorResponse'
+components:
+  responses:
+    infoOKResponse:
+      description: Successful operation.
+      content:
+        application/json:
+          schema:
+            description: Response of a request for information about a Beacon.
+            $ref: '#/components/schemas/beaconInfoResponse'
+  parameters:
+    requestedSchema:
+      name: requestedSchema
+      description: Schema to be used to format the `result` field in the resposne. The response will use Beacon format.
+      in: query
+      required: false
+      schema:
+        type: string
+      example: ga4gh-service-info-v1.0
+    skip:
+      name: skip
+      in: query
+      schema:
+        $ref: '#/components/schemas/Skip'
+    limit:
+      name: limit
+      in: query
+      schema:
+        $ref: '#/components/schemas/Limit'
+  schemas:
+    BeaconId:
+      description: The Id of a Beacon. Usually a reversed domain string, but any URI is acceptable. The purpose of this attribute is, in the context of a Beacon network, to disambiguate responses coming from different Beacons.
+      type: string
+      examples:
+        - org.example.beacon.v2
+        - org.progenetix.beacon
+    ApiVersion:
+      description: Version of API, e.g. in request or response. Beacon uses a Github-style, "v"-prefixed semantic versioning format.
+      type: string
+      examples:
+        - v2.0.1
+        - v0.3
+    SchemasPerEntity:
+      description: Schema to be used for the requested entry type in the response.
+      type: object
+      properties:
+        entityType:
+          type: string
+          example: Individual
+          $comment: 'TO REVIEW: Should that refer to a concept definition? Or would that include an undesired dependency to the configuration?'
+        schema:
+          type: string
+          examples:
+            - ./ga4gh-beacon-dataset-v2.0.0
+            - https://www.example.org/schemas/ga4gh-beacon-dataset-v2.0.0.json
+          $comment: 'TO DO: Add the correct format as ''uri'' or ''regex'''
+    ListOfSchemas:
+      description: Set of schemas to be used in the response to a request.
+      type: array
+      items:
+        $ref: '#/components/schemas/SchemasPerEntity'
+    Granularity:
+      description: |-
+        Level of detail of the response:
+        * `boolean`: returns true/false' responses * `count`: adds the total number of positive results found * `record`: returns details for every row. In cases where a Beacon prefers to return records with fewer than allattributes, different strategies have to be considered w/o adding them to the current design, e.g.:
+            - keeping non-mandatory attributes empty
+            - Beacon to provide a minimal record definition
+      type: string
+      enum:
+        - boolean
+        - count
+        - record
+      default: boolean
+    TestMode:
+      description: Used for indicating that a request or response is done in a test context e.g. for compliance testing i.e. to evaluate the acceptance/understanding of a request and the structure of the returned response by the Beacon instance. A TRUE `testMode` parameter DOES NOT require that the Beacon instance is a test instance, but that this specific request-response cycle is a testing one. When `true` the Beacon instance MUST respond the request but it SHOULD use virtual or non-sensitive data. Here, what is being evaluated is the acceptance/understanding of a request and the structure of the returned response by the Beacon instance.
+      type: boolean
+      default: false
+    Filters:
+      description: Ontology based filters. A CURIE syntax is encouraged to be used.
+      type: array
+      items:
+        type: string
+      example:
+        - BTO:0000199
+        - PATO:0000383
+    requestParameters:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: The schema below is a placeholder for a dictionary 'key':'object'. The individual definitions depend on the model (e.g. beacon-v2-default-model) and entity (e.g. `genomicVariant`).
+      type: object
+      properties:
+        $schema:
+          type: string
+          description: Added here to allow proper validation of the documents w/o providing specific values.
+      additionalProperties:
+        type: object
+    IncludeResultsetResponses:
+      description: Indicator of whether responses from every Resultset should be included in the response to this request or just the ones with positive, negative results or no details at all. If null (not specified), the default value of 'HIT' is assumed. This parameter allows for returning boolean/counting results although the Beacon instance is capable to return record level details.
+      type: string
+      enum:
+        - ALL
+        - HIT
+        - MISS
+        - NONE
+      default: HIT
+      examples:
+        - ALL
+        - HIT
+        - MISS
+        - NONE
+    Skip:
+      description: '* In the request: number of pages to skip * In the response: number of pages that has been skipped'
+      type: integer
+      minimum: 0
+      default: 0
+      example: 0
+    Limit:
+      description: Size of the page. Use `0` to return all the results or the maximum allowed by the Beacon, if there is any.
+      type: integer
+      minimum: 0
+      default: 10
+      example: 10
+    PageToken:
+      description: A hash or similar that allows the server to retrieve a "page", e.g. (a subset of) a query response.
+      type: string
+      example: ab0sc&fe1dd
+    Pagination:
+      description: Pagination to apply or that has been applied on the results.
+      type: object
+      properties:
+        skip:
+          $ref: '#/components/schemas/Skip'
+        limit:
+          $ref: '#/components/schemas/Limit'
+        currentPage:
+          description: Token of the returned page. To be used only in the response to allow the client to check if the returned page is the one requested.
+          $ref: '#/components/schemas/PageToken'
+        nextPage:
+          description: Token of the next page. Used to navigate forward. If empty, it is assumed that no more pages are available
+          $ref: '#/components/schemas/PageToken'
+        previousPage:
+          description: Token of the previous page. Used to navigate backwards. If empty, it is assumed that the current page is the first one.
+          $ref: '#/components/schemas/PageToken'
+    beaconReceivedRequestSummary:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: Section of the response that summarize the request received as it has been interpreted by the Beacon server. This summary can help to identify differences between the incoming request and its interpretation or processing, e.g. in the response granularity or pagination. The required properties include those that should be part of every request.
+      type: object
+      properties:
+        apiVersion:
+          description: API version expected by the client to be supported by the server and used in the response format.
+          $ref: '#/components/schemas/ApiVersion'
+        requestedSchemas:
+          description: 'Set of schemas to be used in the response to a request. `minItems: 0` is used to confirm that an empty array is acceptable here.'
+          $ref: '#/components/schemas/ListOfSchemas'
+          minItems: 0
+          $comment: 'TODO: Add the format attribute as a uri.'
+        filters:
+          description: Filters as submitted in the request.
+          $ref: '#/components/schemas/Filters'
+        requestParameters:
+          description: Dictionary of request parameters received in the `RequestBody` or as part of a GET request.
+          $ref: '#/components/schemas/requestParameters'
+        includeResultsetResponses:
+          $ref: '#/components/schemas/IncludeResultsetResponses'
+        pagination:
+          description: Pagination as requested for the results.
+          $ref: '#/components/schemas/Pagination'
+        requestedGranularity:
+          description: Requested granularity for the response which may differe from the response's actual granularity.
+          $ref: '#/components/schemas/Granularity'
+        testMode:
+          description: Used for indicating that a request was received in a test context.
+          $ref: '#/components/schemas/TestMode'
+      required:
+        - apiVersion
+        - requestedSchemas
+        - pagination
+        - requestedGranularity
+    beaconResponseMeta:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: Information about the response that could be relevant for the Beacon client in order to interpret the results.
+      type: object
+      properties:
+        beaconId:
+          $ref: '#/components/schemas/BeaconId'
+        apiVersion:
+          $ref: '#/components/schemas/ApiVersion'
+        returnedSchemas:
+          description: 'The `returnedSchemas` parameter indicates that the request has been interpreted for the indicated entity. This helps to disambiguate between negative responses due to e.g. no hit on a well understood request and failures to interpret or answer the request due to a missing entity. '
+          $ref: '#/components/schemas/ListOfSchemas'
+        returnedGranularity:
+          description: Granularity of the Beacon response which may differ from the requested one. For details see the prototype definition.
+          $ref: '#/components/schemas/Granularity'
+        testMode:
+          $ref: '#/components/schemas/TestMode'
+        receivedRequestSummary:
+          $ref: '#/components/schemas/beaconReceivedRequestSummary'
+      required:
+        - beaconId
+        - apiVersion
+        - returnedSchemas
+        - returnedGranularity
+        - receivedRequestSummary
+    BeaconError:
+      description: Beacon-specific error.
+      type: object
+      required:
+        - errorCode
+      properties:
+        errorCode:
+          type: integer
+          format: int32
+          examples:
+            - '404'
+          description: Entry not found
+        errorMessage:
+          type: string
+          examples:
+            - 'The provided parameters are incomplete: `start` is missing.'
+    beaconErrorResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: A `beaconErrorResponse` denotes an unsuccessful operation, e.g. due to a missing parameter or an invalid query. The response contains an error object.
+      properties:
+        meta:
+          $ref: '#/components/schemas/beaconResponseMeta'
+        error:
+          $ref: '#/components/schemas/BeaconError'
+      required:
+        - meta
+        - error
+      additionalProperties: true
+    beaconInformationalResponseMeta:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: Meta information about the response.
+      type: object
+      properties:
+        beaconId:
+          $ref: '#/components/schemas/BeaconId'
+        apiVersion:
+          $ref: '#/components/schemas/ApiVersion'
+        returnedSchemas:
+          $ref: '#/components/schemas/ListOfSchemas'
+      $comment: 'TO REVIEW: the required properties below results in a warning in the example.'
+      required:
+        - beaconId
+        - apiVersion
+        - returnedSchemas
+      additionalProperties: true
+    info:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Info
+      description: Placeholder to allow the Beacon to return any additional information that is necessary or could be of interest in relation to the query or the entry returned. It is recommended to encapsulate additional informations in this attribute instead of directly adding attributes at the same level than the others in order to avoid collision in the names of attributes in future versions of the specification.
+      type: object
+    BeaconOrganization:
+      description: Organization owning the Beacon.
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the organization.
+        name:
+          type: string
+          description: Name of the organization.
+        description:
+          type: string
+          description: Description of the organization.
+        address:
+          type: string
+          description: Address of the organization.
+        welcomeUrl:
+          type: string
+          description: URL of the website of the organization (RFC 3986 format).
+        contactUrl:
+          type: string
+          description: URL with the contact for the Beacon operator/maintainer, e.g. link to a contact form (RFC 3986 format) or an email (RFC 2368 format).
+        logoUrl:
+          type: string
+          description: URL to the logo (PNG/JPG/SVG format) of the organization (RFC 3986 format).
+        info:
+          description: Additional unspecified metadata about the host Organization.
+          $ref: '#/components/schemas/info'
+    beaconInfoResults:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: Metadata describing a Beacon instance.
+      type: object
+      required:
+        - id
+        - name
+        - apiVersion
+        - environment
+        - organization
+      properties:
+        id:
+          $ref: '#/components/schemas/BeaconId'
+        name:
+          type: string
+          description: Name of the Beacon.
+        apiVersion:
+          $ref: '#/components/schemas/ApiVersion'
+        environment:
+          type: string
+          description: |-
+            Environment the service is running in. Use this to distinguish
+            between production, development and testing/staging deployments.
+          enum:
+            - prod
+            - test
+            - dev
+            - staging
+          examples:
+            - dev
+        organization:
+          $ref: '#/components/schemas/BeaconOrganization'
+        description:
+          type: string
+          description: Description of the Beacon.
+        version:
+          description: 'TODO: This is a legacy use / duplication?'
+          $ref: '#/components/schemas/ApiVersion'
+        welcomeUrl:
+          type: string
+          description: URL to the welcome page for this Beacon (RFC 3986 format).
+          example: https://example.org/wiki/Main_Page
+        alternativeUrl:
+          type: string
+          description: Alternative URL to the API, e.g. a restricted version of this Beacon (RFC 3986 format).
+          examples:
+            - https://example.org/beacon/authenticated
+        createDateTime:
+          type: string
+          description: The date/time the Beacon was created (ISO 8601 format).
+          examples:
+            - '2014-07-19'
+            - '2017-01-17T20:33:40Z'
+        updateDateTime:
+          type: string
+          description: The time the Beacon was updated in (ISO 8601 format).
+          examples:
+            - '2014-07-19'
+            - '2017-01-17T20:33:40Z'
+        info:
+          description: Additional unspecified metadata about the Beacon service.
+          $ref: '#/components/schemas/info'
+      $defs:
+        BeaconOrganization:
+          description: Organization owning the Beacon.
+          type: object
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              description: Unique identifier of the organization.
+            name:
+              type: string
+              description: Name of the organization.
+            description:
+              type: string
+              description: Description of the organization.
+            address:
+              type: string
+              description: Address of the organization.
+            welcomeUrl:
+              type: string
+              description: URL of the website of the organization (RFC 3986 format).
+            contactUrl:
+              type: string
+              description: URL with the contact for the Beacon operator/maintainer, e.g. link to a contact form (RFC 3986 format) or an email (RFC 2368 format).
+            logoUrl:
+              type: string
+              description: URL to the logo (PNG/JPG/SVG format) of the organization (RFC 3986 format).
+            info:
+              description: Additional unspecified metadata about the host Organization.
+              $ref: '#/components/schemas/info'
+      additionalProperties: true
+    beaconInfoResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: |-
+        The `beaconInfoResponse` provides metadata describing a Beacon instance, such as its name, the organization responsible for the Beacon, contact information, site logo and alternative URLs and importantly the beacon's API version. It is based on the GA4GH `service-info` standard.
+        The content of the `beaconInfoResponse` can be used by clients such as web front ends or beacon aggregators to evaluate potential access patterns and to display information about the beacon.
+      properties:
+        meta:
+          description: Information about the response that could be relevant for the Beacon client in order to interpret the results.
+          $ref: '#/components/schemas/beaconInformationalResponseMeta'
+        response:
+          description: Metadata describing a Beacon instance.
+          $ref: '#/components/schemas/beaconInfoResults'
+      required:
+        - meta
+        - response
+      additionalProperties: true
+    ServiceType:
+      description: Type of a GA4GH service
+      type: object
+      required:
+        - group
+        - artifact
+        - version
+      properties:
+        group:
+          type: string
+          description: Namespace in reverse domain name format. Use `org.ga4gh` for implementations compliant with official GA4GH specifications. For services with custom APIs not standardized by GA4GH, or implementations diverging from official GA4GH specifications, use a different namespace (e.g. your organization's reverse domain name).
+          example: org.ga4gh
+        artifact:
+          type: string
+          description: Name of the API or GA4GH specification implemented. Official GA4GH types should be assigned as part of standards approval process. Custom artifacts are supported.
+          example: beacon
+        version:
+          type: string
+          description: Version of the API or specification. GA4GH specifications use semantic versioning.
+          example: 1.0.0
+    ga4gh-service-info-1-0-0-schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: GA4GH service-info API specification
+      description: A way for a service to describe basic metadata concerning a service alongside a set of capabilities and/or limitations of the service. More information on [GitHub](https://github.com/ga4gh-discovery/ga4gh-service-info/).
+      version: 1.0.0
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - organization
+        - version
+      properties:
+        id:
+          type: string
+          description: Unique ID of this service. Reverse domain name notation is recommended, though not required. The identifier should attempt to be globally unique so it can be used in downstream aggregator services e.g. Service Registry.
+          example: org.ga4gh.myservice
+        name:
+          type: string
+          description: Name of this service. Should be human readable.
+          example: My project
+        type:
+          $ref: '#/components/schemas/ServiceType'
+        description:
+          type: string
+          description: Description of the service. Should be human readable and provide information about the service.
+          example: This service provides...
+        organization:
+          type: object
+          description: Organization providing the service
+          required:
+            - name
+            - url
+          properties:
+            name:
+              type: string
+              description: Name of the organization responsible for the service
+              example: My organization
+            url:
+              type: string
+              format: uri
+              description: URL of the website of the organization (RFC 3986 format)
+              example: https://example.com
+        contactUrl:
+          type: string
+          format: uri
+          description: URL of the contact for the provider of this service, e.g. a link to a contact form (RFC 3986 format), or an email (RFC 2368 format).
+          example: mailto:support@example.com
+        documentationUrl:
+          type: string
+          format: uri
+          description: URL of the documentation of this service (RFC 3986 format). This should help someone learn how to use your service, including any specifics required to access data, e.g. authentication.
+          example: https://docs.myservice.example.com
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp describing when the service was first deployed and available (RFC 3339 format)
+          example: '2019-06-04T12:58:19Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: Timestamp describing when the service was last updated (RFC 3339 format)
+          example: '2019-06-04T12:58:19Z'
+        environment:
+          type: string
+          description: Environment the service is running in. Use this to distinguish between production, development and testing/staging deployments. Suggested values are prod, test, dev, staging. However this is advised and not enforced.
+          example: test
+        version:
+          type: string
+          description: Version of the service being described. Semantic versioning is recommended, but other identifiers, such as dates or commit hashes, are also allowed. The version should be changed whenever the service is updated.
+          example: 1.0.0
+      $defs:
+        ServiceType:
+          description: Type of a GA4GH service
+          type: object
+          required:
+            - group
+            - artifact
+            - version
+          properties:
+            group:
+              type: string
+              description: Namespace in reverse domain name format. Use `org.ga4gh` for implementations compliant with official GA4GH specifications. For services with custom APIs not standardized by GA4GH, or implementations diverging from official GA4GH specifications, use a different namespace (e.g. your organization's reverse domain name).
+              example: org.ga4gh
+            artifact:
+              type: string
+              description: Name of the API or GA4GH specification implemented. Official GA4GH types should be assigned as part of standards approval process. Custom artifacts are supported.
+              example: beacon
+            version:
+              type: string
+              description: Version of the API or specification. GA4GH specifications use semantic versioning.
+              example: 1.0.0
+    $schema:
+      type: string
+      $comment: 'TO REVIEW: adding a `format` or `regex` attribute that validates correctly against a file path (relative).'
+      description: Refers to the JSON Schema which describes the set of valid attributes for this particular document type. This attribute is mostly used in schemas that should be tested in Beacon implementations.
+    CURIE:
+      pattern: ^\w[^:]+:.+$
+      type: string
+      description: Definition of an identifier in the CURIE `prefix:local-part` format which is the default type of e.g. ontology term `id` values (used e.g. for filters or external identifiers).
+      examples:
+        - ga4gh:GA.01234abcde
+        - DUO:0000004
+        - orcid:0000-0003-3463-0775
+        - PMID:15254584
+    ontologyTerm:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Ontology Term
+      description: Definition of an ontology term.
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/CURIE'
+        label:
+          type: string
+          description: The text that describes the term. By default it could be the preferred text of the term, but is it acceptable to customize it for a clearer description and understanding of the term in an specific context.
+      required:
+        - id
+      additionalProperties: true
+    basicElement:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Basic Element
+      description: Definition of the basic element, which is root for most other objects.
+      type: object
+      properties:
+        id:
+          type: string
+          description: A (unique) identifier of the element.
+        name:
+          type: string
+          description: A distinctive name for the element.
+      required:
+        - id
+        - name
+      additionalProperties: true
+    elementWithDescription:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Basic Element including a description
+      description: Definition of the basic element extended with a description.
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/basicElement'
+        - type: object
+          properties:
+            description:
+              type: string
+              description: A textual description for the element.
+    referenceToAnSchema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: An annotated URL address or a file reference
+      description: Definition of an annotated URL address or a file reference.
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/elementWithDescription'
+        - type: object
+          properties:
+            referenceToSchemaDefinition:
+              type: string
+              $comment: this should map to a resolvable reference
+            schemaVersion:
+              type: string
+              description: this version reference is only used for readability in the client. The 'referenceToSchemaDefinition' property is the only source for determining the actual schema used.
+          required:
+            - referenceToSchemaDefinition
+      additionalProperties: true
+    NonFilteredQueriesAllowed:
+      description: Switch that declares if this Beacon instance, for a given entry type, admits queries that does not include any element that restrict returning all the results, like filters, parameters, ids, etc. The default value is 'true' for backward compatibility and for clarity in the request-response dialog.
+      type: boolean
+      default: true
+    entryTypeDefinition:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: ''
+      description: Definition of an element or scope of the element, to describe each type of entry type included in a beacon. The `id` attribute is the key that should be used in other parts of the data model to allow Beacon clients to identify the different parts (e.g. endpoints, filtering terms, request parameters, etc.) that are relvant for an entry type.
+      type: object
+      properties:
+        $schema:
+          $ref: '#/components/schemas/$schema'
+        id:
+          type: string
+          description: A unique identifier of the element.
+          examples:
+            - biosample
+            - individual
+            - dataset
+        name:
+          type: string
+          description: A distinctive name for the element.
+        description:
+          type: string
+          description: A textual description for the element.
+        ontologyTermForThisType:
+          $ref: '#/components/schemas/ontologyTerm'
+          examples:
+            - id: EFO:0000542
+              label: individual
+            - id: OBI:0000747
+              label: material sample
+        partOfSpecification:
+          description: This is label to group together entry types that are part of the same specification.
+          type: string
+          example: Beacon v2.0
+        defaultSchema:
+          description: Description of the default schema used for this concept.
+          $ref: '#/components/schemas/referenceToAnSchema'
+        additionallySupportedSchemas:
+          description: List of additional schemas that could be used for this concept in this instance of Beacon.
+          type: array
+          items:
+            $ref: '#/components/schemas/referenceToAnSchema'
+        aCollectionOf:
+          description: If the entry type is a collection of other entry types, (e.g. a Dataset is a collection of Records), then this attribute must list the entry types that could be included. One collection type could be defined as included more than one entry type (e.g. a Dataset could include Individuals or Genomic Variants), in such cases the entries are alternative, meaning that a given instance of this entry type could be of only one of the types (e.g. a given Dataset contains Individuals, while another Dataset could contain Genomic Variants, but not both at once).
+          type: array
+          items:
+            $ref: '#/components/schemas/basicElement'
+        nonFilteredQueriesAllowed:
+          $ref: '#/components/schemas/NonFilteredQueriesAllowed'
+      required:
+        - id
+        - name
+        - partOfSpecification
+        - defaultSchema
+      additionalProperties: true
+    EntryTypes:
+      description: This is a dictionary of the entry types implemented in this Beacon instance.
+      type: object
+      additionalProperties:
+        type: object
+        $ref: '#/components/schemas/entryTypeDefinition'
+      minProperties: 1
+    beaconConfigurationSchema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Beacon Configuration
+      description: The Beacon configuration reports several attributes of the beacon instance related to security, maturity and available entry types. Where appropriate the details returned in `service-info` should mirror the ones in this configuration.
+      type: object
+      properties:
+        $schema:
+          $ref: '#/components/schemas/$schema'
+        maturityAttributes:
+          description: Declares the level of maturity of the Beacon instance.
+          type: object
+          properties:
+            productionStatus:
+              description: |-
+                * `DEV`: Service potentially unstable, _i.e._ potentially not real data,
+                  inconsistent availability; data should not be used in production setups   
+                * `TEST`: Service is stable but data should be considered synthetic   * `PROD`: Service stable with real world data  
+              type: string
+              enum:
+                - DEV
+                - TEST
+                - PROD
+        securityAttributes:
+          description: Configuration of the security aspects of the Beacon. By default, a Beacon that does not declare the configuration settings would return `boolean` (true/false) responses, and only if the user is authenticated and explicitly authorized to access the Beacon resources. Although this is the safest set of settings, it is not recommended unless the Beacon shares very sensitive information. Non sensitive Beacons should preferably opt for a `record` and `PUBLIC` combination.
+          type: object
+          properties:
+            defaultGranularity:
+              description: Default granularity. Some responses could return higher detail, but this would be the granularity by default.
+              $ref: '#/components/schemas/Granularity'
+            securityLevels:
+              description: All access levels supported by the Beacon. Any combination is valid, as every option would apply to different parts of the Beacon.
+              type: array
+              items:
+                enum:
+                  - PUBLIC
+                  - REGISTERED
+                  - CONTROLLED
+              default:
+                - CONTROLLED
+        entryTypes:
+          $ref: '#/components/schemas/EntryTypes'
+      $defs:
+        EntryTypes:
+          description: This is a dictionary of the entry types implemented in this Beacon instance.
+          type: object
+          additionalProperties:
+            type: object
+            $ref: '#/components/schemas/entryTypeDefinition'
+          minProperties: 1
+      required:
+        - $schema
+        - maturityAttributes
+        - entryTypes
+      additionalProperties: true
+    beaconConfigurationResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: The `beaconConfigurationResponse` returns information about configuration parameters of a given beacon instance such as maturity or security attributes or supported entry types. It is directed towards Beacon clients like web pages or network aggregators.
+      properties:
+        meta:
+          description: Information about the response that could be relevant for the Beacon client in order to interpret the results.
+          $ref: '#/components/schemas/beaconInformationalResponseMeta'
+        response:
+          description: Returning the Beacon configuration.
+          $ref: '#/components/schemas/beaconConfigurationSchema'
+      required:
+        - meta
+        - response
+      additionalProperties: true
+    RelatedEndpoint:
+      type: object
+      properties:
+        url:
+          description: Endpoint URL
+          type: string
+          format: uri-template
+        returnedEntryType:
+          description: Which entry type is returned by querying this endpoint. It MUST match one of the entry types defined in the Beacon configuration file (`beaconConfiguration.json`).
+          type: string
+      required:
+        - url
+        - returnedEntryType
+    Endpoint:
+      type: object
+      properties:
+        entryType:
+          description: ''
+          type: string
+        openAPIEndpointsDefinition:
+          description: Reference to the file that includes the OpenAPI definition of the endpoints implemented in this Beacon instance. The referenced file MUST BE a valid OpenAPI definition file, as it is expected that the Beacon clients (e.g. a Beacon Network) should be able to parse it to discover additional details on the supported verbs, parameters, etc.
+          type: string
+        rootUrl:
+          description: The base url for this entry type. Returns a list of entries. It is added here for convenience of the Beacon clients, so they don't need to parse the OpenAPI endpoints definition to get that base endpoint. Also, in very simple Beacons, that endpoint could be the only one implemented, together with ´singleEntryUrl`, in which case the whole map of endpoints is found in the current Map.
+          type: string
+          format: uri
+        singleEntryUrl:
+          description: Optional, but recommended. Returns only one instance of this entry, identified by an `id`. It is added here for convenience of the Beacon clients, so they don't need to parse the OpenAPI endpoints definition to get that base endpoint. Also, in very simple Beacons, that endpoint could be the only one implemented, together with ´rootUrl`, in which case the whole map of endpoints is found in the current Map.
+          type: string
+          format: uri-template
+        endpoints:
+          description: Optional. A list describing additional endpoints implemented by this Beacon instance for that entry type. Additional details on the endpoint parameters, supported HTTP verbs, etc. could be obtained by parsing the OpenAPI definition referenced in the `openAPIEndpointsDefinition` attribute.
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/RelatedEndpoint'
+          minProperties: 0
+      required:
+        - entryType
+        - rootUrl
+    beaconMapSchema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: Beacon Map
+      description: Map of a Beacon, its entry types and endpoints. It isconceptually similar to a website sitemap.
+      type: object
+      properties:
+        $schema:
+          $ref: '#/components/schemas/$schema'
+        endpointSets:
+          description: List of enpoints included in this Beacon instance. This is list is meant to inform Beacon clients, e.g. a Beacon Network, about the available endpoints, it is not used to generate any automatic list, but could be used for Beacon validation purposes.
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Endpoint'
+          minProperties: 1
+      $defs:
+        Endpoint:
+          type: object
+          properties:
+            entryType:
+              description: ''
+              type: string
+            openAPIEndpointsDefinition:
+              description: Reference to the file that includes the OpenAPI definition of the endpoints implemented in this Beacon instance. The referenced file MUST BE a valid OpenAPI definition file, as it is expected that the Beacon clients (e.g. a Beacon Network) should be able to parse it to discover additional details on the supported verbs, parameters, etc.
+              type: string
+            rootUrl:
+              description: The base url for this entry type. Returns a list of entries. It is added here for convenience of the Beacon clients, so they don't need to parse the OpenAPI endpoints definition to get that base endpoint. Also, in very simple Beacons, that endpoint could be the only one implemented, together with ´singleEntryUrl`, in which case the whole map of endpoints is found in the current Map.
+              type: string
+              format: uri
+            singleEntryUrl:
+              description: Optional, but recommended. Returns only one instance of this entry, identified by an `id`. It is added here for convenience of the Beacon clients, so they don't need to parse the OpenAPI endpoints definition to get that base endpoint. Also, in very simple Beacons, that endpoint could be the only one implemented, together with ´rootUrl`, in which case the whole map of endpoints is found in the current Map.
+              type: string
+              format: uri-template
+            endpoints:
+              description: Optional. A list describing additional endpoints implemented by this Beacon instance for that entry type. Additional details on the endpoint parameters, supported HTTP verbs, etc. could be obtained by parsing the OpenAPI definition referenced in the `openAPIEndpointsDefinition` attribute.
+              type: object
+              additionalProperties:
+                $ref: '#/components/schemas/RelatedEndpoint'
+              minProperties: 0
+          required:
+            - entryType
+            - rootUrl
+        RelatedEndpoint:
+          type: object
+          properties:
+            url:
+              description: Endpoint URL
+              type: string
+              format: uri-template
+            returnedEntryType:
+              description: Which entry type is returned by querying this endpoint. It MUST match one of the entry types defined in the Beacon configuration file (`beaconConfiguration.json`).
+              type: string
+          required:
+            - url
+            - returnedEntryType
+      required:
+        - $schema
+        - endpointSets
+      additionalProperties: true
+    beaconMapResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: A `beaconMapResponse` provides information about the beacon instance such as the different endpoints supported by this implementation of the Beacon API. This response is aimed to allow Beacon clients such as web front ends and Beacon network aggregators to evaluate which access patterns can be implemented against individual beacons.
+      properties:
+        meta:
+          description: Information about the response that could be relevant for the Beacon client in order to interpret the results.
+          $ref: '#/components/schemas/beaconInformationalResponseMeta'
+        response:
+          description: Returning the Beacon Map.
+          $ref: '#/components/schemas/beaconMapSchema'
+      required:
+        - meta
+        - response
+      additionalProperties: true
+    EntryTypes-2:
+      description: This is a dictionary of the entry types implemented in this Beacon instance.
+      additionalProperties:
+        type: object
+        $ref: '#/components/schemas/entryTypeDefinition'
+      minProperties: 1
+    entryTypesSchema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: List of Entry Types schema
+      description: Schema for the Enrty Types list.
+      type: object
+      properties:
+        entryTypes:
+          description: List of entry types.
+          $ref: '#/components/schemas/EntryTypes-2'
+      $defs:
+        EntryTypes:
+          description: This is a dictionary of the entry types implemented in this Beacon instance.
+          additionalProperties:
+            type: object
+            $ref: '#/components/schemas/entryTypeDefinition'
+          minProperties: 1
+      required:
+        - entryTypes
+      additionalProperties: true
+    beaconEntryTypesResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: The `beaconEntryTypesResponse` provides information about the entry types served through a beacon, including their definitions and pointers to their schemas.
+      properties:
+        meta:
+          description: Information about the response that could be relevant for the Beacon client in order to interpret the results.
+          $ref: '#/components/schemas/beaconInformationalResponseMeta'
+        response:
+          description: Returning the Beacon Entry Types.
+          $ref: '#/components/schemas/entryTypesSchema'
+      required:
+        - meta
+        - response
+      additionalProperties: true
+    Resource:
+      type: object
+      description: Description of an ontology resource defined externally to this beacon implementation, such as MeSH or EFO, based on the phenopackets resource object (https://phenopacket-schema.readthedocs.io/en/latest/resource.html)
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: Preferably OBO ID representing the resource; alternatively a URI pointing towards the definitions may be used if not in OBO.
+          examples:
+            - hp
+        name:
+          type: string
+          description: The name of the ontology referred to by the id element
+          examples:
+            - Human Phenotype Ontology
+        url:
+          type: string
+          description: Uniform Resource Locator of the resource
+          examples:
+            - https://purl.obolibrary.org/obo/hp.owl
+        version:
+          type: string
+          description: The version of the resource or ontology used to make the annotation
+          examples:
+            - 17-06-2019
+        nameSpacePrefix:
+          type: string
+          description: The prefix used in the CURIE of an OntologyClass
+          examples:
+            - HP
+        iriPrefix:
+          type: string
+          description: The full Internationalized Resource Identifier (IRI) prefix
+          examples:
+            - https://purl.obolibrary.org/obo/HP_
+    FilteringTerm:
+      type: object
+      description: Entities can be filtered using this term.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          description: 'Either "custom", "alphanumeric" or ontology/terminology full name. TODO: An ontology ... with a registered prefix does not need a full name so one may better use CURIE to indicate that the resource can be retrieved from the id. This also will allow to provide an enum here.'
+          examples:
+            - Human Phenotype Ontology
+            - alphanumeric
+        id:
+          description: The field id in the case of numeric or alphanumeric fields, or the term id in the case of ontology or custom terms. CURIE syntax in the case of an ontology term.
+          type: string
+          examples:
+            - NCIT:C8936
+            - HP:0008773
+        label:
+          description: This would be the "preferred Label" in the case of an ontology term.
+          type: string
+          examples:
+            - B Lymphoblastic Leukemia/Lymphoma
+            - Aplasia/Hypoplasia of the middle ear
+        scopes:
+          description: Entry types affected by this filter.
+          examples:
+            - - individual
+              - biosample
+              - analysis
+              - run
+              - genomicVariation
+            - - biosample
+          type: array
+          items:
+            type: string
+        values:
+          description: Optional list of possible values for alphanumeric filters
+          examples:
+            - - benign
+              - likely benign
+              - pathogenic
+            - - pathogenic
+          type: array
+          items:
+            type: string
+          minItems: 1
+    beaconFilteringTermsResults:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      description: Filtering terms and ontology resources utilised in this Beacon.
+      type: object
+      properties:
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        filteringTerms:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilteringTerm'
+      $defs:
+        FilteringTerm:
+          type: object
+          description: Entities can be filtered using this term.
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              description: 'Either "custom", "alphanumeric" or ontology/terminology full name. TODO: An ontology ... with a registered prefix does not need a full name so one may better use CURIE to indicate that the resource can be retrieved from the id. This also will allow to provide an enum here.'
+              examples:
+                - Human Phenotype Ontology
+                - alphanumeric
+            id:
+              description: The field id in the case of numeric or alphanumeric fields, or the term id in the case of ontology or custom terms. CURIE syntax in the case of an ontology term.
+              type: string
+              examples:
+                - NCIT:C8936
+                - HP:0008773
+            label:
+              description: This would be the "preferred Label" in the case of an ontology term.
+              type: string
+              examples:
+                - B Lymphoblastic Leukemia/Lymphoma
+                - Aplasia/Hypoplasia of the middle ear
+            scopes:
+              description: Entry types affected by this filter.
+              examples:
+                - - individual
+                  - biosample
+                  - analysis
+                  - run
+                  - genomicVariation
+                - - biosample
+              type: array
+              items:
+                type: string
+            values:
+              description: Optional list of possible values for alphanumeric filters
+              examples:
+                - - benign
+                  - likely benign
+                  - pathogenic
+                - - pathogenic
+              type: array
+              items:
+                type: string
+              minItems: 1
+        Resource:
+          type: object
+          description: Description of an ontology resource defined externally to this beacon implementation, such as MeSH or EFO, based on the phenopackets resource object (https://phenopacket-schema.readthedocs.io/en/latest/resource.html)
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              description: Preferably OBO ID representing the resource; alternatively a URI pointing towards the definitions may be used if not in OBO.
+              examples:
+                - hp
+            name:
+              type: string
+              description: The name of the ontology referred to by the id element
+              examples:
+                - Human Phenotype Ontology
+            url:
+              type: string
+              description: Uniform Resource Locator of the resource
+              examples:
+                - https://purl.obolibrary.org/obo/hp.owl
+            version:
+              type: string
+              description: The version of the resource or ontology used to make the annotation
+              examples:
+                - 17-06-2019
+            nameSpacePrefix:
+              type: string
+              description: The prefix used in the CURIE of an OntologyClass
+              examples:
+                - HP
+            iriPrefix:
+              type: string
+              description: The full Internationalized Resource Identifier (IRI) prefix
+              examples:
+                - https://purl.obolibrary.org/obo/HP_
+      additionalProperties: true
+    beaconFilteringTermsResponse:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      description: The filtering terms response provides information about available individual filters for a beacon's entry types as well as optional information about the ontologies the filters belong to.
+      properties:
+        meta:
+          $ref: '#/components/schemas/beaconInformationalResponseMeta'
+        response:
+          $ref: '#/components/schemas/beaconFilteringTermsResults'
+      required:
+        - meta
+        - response
+      additionalProperties: true
