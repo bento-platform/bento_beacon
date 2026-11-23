@@ -1,6 +1,7 @@
 import logging
 import os
 from flask import Flask, current_app, request
+from flasgger import Swagger
 from urllib.parse import urlunsplit
 from .endpoints.info import info
 from .endpoints.info_scoped import info_scoped
@@ -18,6 +19,7 @@ from .utils.beacon_response import beacon_error_response
 from .utils.beacon_request import save_request_data, validate_request, verify_permissions
 from .utils.beacon_response import init_response_data
 from .utils.censorship import set_censorship
+from .swagger import SWAGGER_CONFIG
 
 REQUEST_SPEC_RELATIVE_PATH = "beacon-v2/framework/json/requests/"
 BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals", "runs", "variants"]
@@ -63,6 +65,9 @@ with app.app_context():
     # load blueprint for network
     if current_app.config["USE_BEACON_NETWORK"]:
         app.register_blueprint(network)
+
+# Swagger UI at /docs/, spec at /openapi.json; paths are generated from the registered routes above
+swagger = Swagger(app, config=SWAGGER_CONFIG, merge=True)
 
 
 @app.before_request
