@@ -19,7 +19,7 @@ from .utils.beacon_response import beacon_error_response
 from .utils.beacon_request import save_request_data, validate_request, verify_permissions
 from .utils.beacon_response import init_response_data
 from .utils.censorship import set_censorship
-from .swagger import SWAGGER_CONFIG
+from .swagger import SWAGGER_CONFIG, swagger_template
 
 REQUEST_SPEC_RELATIVE_PATH = "beacon-v2/framework/json/requests/"
 BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals", "runs", "variants"]
@@ -66,8 +66,8 @@ with app.app_context():
     if current_app.config["USE_BEACON_NETWORK"]:
         app.register_blueprint(network)
 
-# Swagger UI at /docs/, spec at /openapi.json; paths are generated from the registered routes above
-swagger = Swagger(app, config=SWAGGER_CONFIG, merge=True)
+# Swagger UI at /docs/, spec at /openapi.json, paths are generated from the registered routes above
+swagger = Swagger(app, config=SWAGGER_CONFIG, template=swagger_template(), merge=True)
 
 
 @app.before_request
