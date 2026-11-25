@@ -74,6 +74,11 @@ swagger = Swagger(app, config=SWAGGER_CONFIG, template=swagger_template(), merge
 async def before_request():
     if request.blueprint == "info":
         return
+    if request.blueprint == "flasgger":
+        # Swagger UI, spec and static assets are public documentation, not beacon queries:
+        # skip request parsing and permission checks, and tell the authz middleware they're allowed
+        authz_middleware.mark_authz_done(request)
+        return
     validate_request()
     await save_request_data()
     await verify_permissions()
