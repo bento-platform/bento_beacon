@@ -13,6 +13,7 @@ from .endpoints.datasets import datasets
 from .network.endpoints import network
 from .utils.exceptions import APIException
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from .authz.middleware import authz_middleware
 from .config_files.config import Config
 from .utils.beacon_response import beacon_error_response
@@ -25,6 +26,10 @@ REQUEST_SPEC_RELATIVE_PATH = "beacon-v2/framework/json/requests/"
 BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals", "runs", "variants"]
 
 app = Flask(__name__)
+
+# The gateway strips its path prefix (/api/beacon) before forwarding and reports it in X-Forwarded-Prefix.
+# Use it as SCRIPT_NAME so url_for (Swagger UI asset and spec links) builds URLs that work through the gateway.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1)
 
 # find path for beacon-v2 spec
 app_parent_dir = os.path.dirname(app.root_path)

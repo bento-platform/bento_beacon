@@ -261,7 +261,7 @@ def response_info():
 
 
 def info_endpoint_schema():
-    path_without_optional_project_id = url_for(request.endpoint)
+    path_without_optional_project_id = request.url_rule.rule.removeprefix("/<project_id>")
     return [current_app.config["INFO_ENDPOINTS_SCHEMAS"][path_without_optional_project_id]]
 
 

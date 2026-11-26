@@ -10,6 +10,9 @@ from .config_files.config import Config
 from .constants import GRANULARITY_BOOLEAN, GRANULARITY_COUNT, GRANULARITY_RECORD
 
 
+__all__ = ["SWAGGER_CONFIG", "swagger_template"]
+
+
 SWAGGER_CONFIG = {
     "openapi": "3.0.3",
     "uiversion": 3,
@@ -29,7 +32,8 @@ _TEMPLATE_PATH = pathlib.Path(__file__).parent / "swagger_template.yaml"
 
 
 def swagger_template():
-    """Shared components of the spec, loaded from swagger_template.yaml
+    """
+    Shared components of the spec, loaded from swagger_template.yaml
     (based on beacon_request.py and beacon_response.py), with config-dependent
     values filled in.
     """
@@ -48,7 +52,8 @@ def swagger_template():
     request_body["properties"]["meta"]["properties"]["apiVersion"]["example"] = Config.BEACON_SPEC_VERSION
     request_body["example"]["meta"]["apiVersion"] = Config.BEACON_SPEC_VERSION
 
-    # Set separately: the YAML merge key (<<) copies the anchored mapping, so they don't share the enum
+    # Set request/response granularities separately: the YAML merge key (<<) copies the anchored mapping, 
+    # so they don't share the enum
     granularities = [GRANULARITY_BOOLEAN, GRANULARITY_COUNT, GRANULARITY_RECORD]
     request_body["properties"]["query"]["properties"]["requestedGranularity"]["enum"] = granularities
     components["schemas"]["ResponseMeta"]["properties"]["returnedGranularity"]["enum"] = granularities
