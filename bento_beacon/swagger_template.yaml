@@ -52,16 +52,8 @@ components:
         type: integer
         minimum: 0
         default: 10 # is replaced with with Config.DEFAULT_PAGINATION_PAGE_SIZE
-    filters:
-      name: filters
-      in: query
-      description: Filter IDs (GET only supports bare IDs, use POST for operators and values).
-      schema:
-        type: array
-        items:
-          type: string
-      style: form
-      explode: true
+    # No `filters` query parameter: filters via GET currently cause a 500 (package_get_params passes plain
+    # strings, parse_query_params expects {id, operator, value} objects), so they're documented as POST-only.
     datasetIds:
       name: datasetIds
       in: query
@@ -125,9 +117,11 @@ components:
 
     BeaconRequestBody:
       type: object
+      required: [meta]
       properties:
         meta:
           type: object
+          required: [apiVersion]
           properties:
             apiVersion:
               type: string
@@ -239,9 +233,29 @@ components:
           description: Only present for record granularity
           properties:
             resultSets:
-              type: array
-              items:
+              type: object
+              description: Result sets keyed by dataset ID
+              additionalProperties:
                 type: object
+                properties:
+                  id:
+                    type: string
+                  setType:
+                    type: string
+                    example: individual
+                  exists:
+                    type: boolean
+                  resultsCount:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      type: object
+                  resultsHandovers:
+                    type: array
+                    description: Download links, only with the download:data permission
+                    items:
+                      type: object
         info:
           type: object
 
