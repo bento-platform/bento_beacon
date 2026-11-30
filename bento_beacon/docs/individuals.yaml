@@ -1,0 +1,217 @@
+# OpenAPI docs for the individuals endpoints (bento_beacon/endpoints/individuals.py).
+#
+# Every file in bento_beacon/docs/ uses this layout: top-level `tags` and `paths`, as in an OpenAPI document.
+# swagger.py merges them into the spec, keeping only paths (and methods) whose routes are registered,
+# so endpoint sets disabled in the beacon config are not documented.
+# Paths are written without the gateway prefix and without the optional /{project_id} prefix.
+# Shared parameters, schemas and responses are defined in swagger_template.yaml.
+
+tags:
+  - name: Individuals
+    description: Query individuals (phenopackets) by phenotypic, clinical and genomic criteria.
+
+paths:
+  /individuals:
+    get:
+      tags: [Individuals]
+      summary: Query individuals
+      description: |
+        Returns individuals matching the query, as a boolean, count or record response.
+
+        With no query parameters, returns the total number of individuals.
+
+        GET supports genomic variant parameters, dataset scoping and granularity.
+        Filters are only supported via POST.
+
+        Anonymous users get `count` responses by default; small counts may be censored.
+        `record` granularity requires the `query:data` permission.
+      operationId: getIndividuals
+      parameters:
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: count
+        - $ref: "#/components/parameters/datasetIds"
+        - name: assemblyId
+          in: query
+          description: Reference genome assembly; required with other variant parameters.
+          schema:
+            type: string
+            example: GRCh38
+        - name: referenceName
+          in: query
+          description: Chromosome name.
+          schema:
+            type: string
+            example: "chr1"
+        - name: start
+          in: query
+          description: 0-based start position (one value), or a range (two values) for bracket queries.
+          schema:
+            type: array
+            items:
+              type: integer
+            maxItems: 2
+          style: form
+          explode: true
+        - name: end
+          in: query
+          description: End position (one value), or a range (two values) for bracket queries.
+          schema:
+            type: array
+            items:
+              type: integer
+            maxItems: 2
+          style: form
+          explode: true
+        - name: referenceBases
+          in: query
+          schema:
+            type: string
+        - name: alternateBases
+          in: query
+          schema:
+            type: string
+        - name: geneId
+          in: query
+          description: Gene symbol, e.g. `BRCA1`.
+          schema:
+            type: string
+        - name: variantType
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+
+    post:
+      tags: [Individuals]
+      summary: Query individuals
+      description: |
+        Returns individuals matching the query, as a boolean, count or record response.
+
+        Supports all query options: filters (see `/filtering_terms` for available IDs), genomic variant
+        parameters, dataset scoping, granularity and Bento summary statistics (`bento.showSummaryStatistics`).
+        All criteria are combined with AND.
+
+        Anonymous users get `count` responses by default; small counts may be censored.
+        `record` granularity requires the `query:data` permission.
+      operationId: postIndividuals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeaconRequestBody"
+            examples:
+              filter:
+                summary: Filter by sex
+                value:
+                  meta:
+                    apiVersion: v2.1.1
+                  query:
+                    filters:
+                      - id: sex
+                        operator: "="
+                        value: FEMALE
+              filterRange:
+                summary: Combine filters (age over 40, boolean response)
+                value:
+                  meta:
+                    apiVersion: v2.1.1
+                  query:
+                    filters:
+                      - id: age
+                        operator: ">"
+                        value: "40"
+                    requestedGranularity: boolean
+              variant:
+                summary: Individuals with a variant in a region
+                value:
+                  meta:
+                    apiVersion: v2.1.1
+                  query:
+                    requestParameters:
+                      g_variant:
+                        assemblyId: GRCh38
+                        referenceName: "chr1"
+                        start: [1000]
+                        end: [2000000]
+              summaryStatistics:
+                summary: Count with Bento summary statistics
+                value:
+                  meta:
+                    apiVersion: v2.1.1
+                  query:
+                    filters:
+                      - id: sex
+                        operator: "="
+                        value: FEMALE
+                  bento:
+                    showSummaryStatistics: true
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          $ref: "#/components/responses/Error"
+
+  /individuals/{id}:
+    get:
+      tags: [Individuals]
+      summary: Get an individual by ID
+      description: |
+        Returns the full record (phenopacket) for one individual, grouped by dataset.
+
+        Requires the `query:data` permission; returns 403 otherwise.
+        404 is only returned to authorized users, so IDs cannot be probed anonymously.
+      operationId: getIndividualById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+        - $ref: "#/components/parameters/datasetIds"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+
+    post:
+      tags: [Individuals]
+      summary: Get an individual by ID
+      description: |
+        Same as the GET variant; the request body can be used for dataset scoping
+        (`query.datasets.datasetIds`, which requires a project ID prefix).
+
+        Requires the `query:data` permission; returns 403 otherwise.
+      operationId: postIndividualById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+      requestBody:
+        $ref: "#/components/requestBodies/BeaconRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
