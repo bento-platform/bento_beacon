@@ -1,0 +1,82 @@
+# OpenAPI docs for the genomic variants endpoint (bento_beacon/endpoints/variants.py).
+# Layout and conventions: see individuals.yaml.
+
+tags:
+  - name: Genomic variants
+    description: Count genomic variants (Gohan), optionally restricted to samples matching phenotypic filters.
+
+paths:
+  /g_variants:
+    get:
+      tags: [Genomic variants]
+      summary: Query genomic variants
+      description: |
+        Returns the number of variants matching the query, as a boolean or count response.
+
+        With no query parameters, returns the total number of variants.
+
+        Variant routes have no `/{project_id}` prefix: variant data is not scoped by project.
+        Filters are only supported via POST.
+
+        Variant queries need `referenceName` and `start`, plus either `end` (range) or
+        `referenceBases` and `alternateBases` (sequence); gene queries use `geneId` instead of positions.
+      operationId: getGenomicVariants
+      parameters:
+        - name: requestedGranularity
+          in: query
+          description: "`record` is not available for variants."
+          schema:
+            type: string
+            enum: [boolean, count]
+            default: count
+        - $ref: "#/components/parameters/assemblyId"
+        - $ref: "#/components/parameters/referenceName"
+        - $ref: "#/components/parameters/start"
+        - $ref: "#/components/parameters/end"
+        - $ref: "#/components/parameters/referenceBases"
+        - $ref: "#/components/parameters/alternateBases"
+        - $ref: "#/components/parameters/geneId"
+        - $ref: "#/components/parameters/variantType"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    post:
+      tags: [Genomic variants]
+      summary: Query genomic variants
+      description: |
+        Returns the number of variants matching the query, as a boolean or count response.
+
+        Supports genomic variant parameters and filters (see `/filtering_terms` for available IDs).
+        With filters, only variants from samples of matching individuals are counted.
+
+        `record` granularity is not available for variants.
+      operationId: postGenomicVariants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeaconRequestBody"
+            examples:
+              variant:
+                $ref: "#/components/examples/VariantInRegion"
+              filter:
+                $ref: "#/components/examples/FilterBySex"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          description: Internal server error

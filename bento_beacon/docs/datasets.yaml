@@ -1,0 +1,102 @@
+# OpenAPI docs for the datasets endpoints (bento_beacon/endpoints/datasets.py).
+# Layout and conventions: see individuals.yaml.
+
+tags:
+  - name: Datasets
+    description: Datasets in the beacon (from Katsu), with their descriptions.
+
+paths:
+  /datasets:
+    get:
+      tags: [Datasets]
+      summary: List datasets
+      description: |
+        Returns all datasets, or the datasets of one project when called with a `/{project_id}` prefix.
+
+        The default granularity is `record`, which requires the `query:data` permission.
+        Anonymous users can request `count` or `boolean` granularity, which return the same list of datasets.
+      operationId: getDatasets
+      parameters:
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: record
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionsOK"
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    post:
+      tags: [Datasets]
+      summary: List datasets
+      description: |
+        Same as the GET variant.
+
+        The default granularity is `record`, which requires the `query:data` permission.
+        Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+      operationId: postDatasets
+      requestBody:
+        $ref: "#/components/requestBodies/BeaconRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionsOK"
+        "403":
+          description: Forbidden
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          description: Internal server error
+
+  /datasets/{id}:
+    get:
+      tags: [Datasets]
+      summary: Get a dataset by ID
+      description: |
+        Returns one dataset. An unknown ID returns an empty `collections` list, not 404.
+
+        The default granularity is `record`, which requires the `query:data` permission.
+        Anonymous users can request `count` or `boolean` granularity.
+      operationId: getDatasetById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: record
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionsOK"
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    post:
+      tags: [Datasets]
+      summary: Get a dataset by ID
+      description: |
+        Same as the GET variant.
+
+        The default granularity is `record`, which requires the `query:data` permission.
+        Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+      operationId: postDatasetById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+      requestBody:
+        $ref: "#/components/requestBodies/BeaconRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionsOK"
+        "403":
+          description: Forbidden
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          description: Internal server error
