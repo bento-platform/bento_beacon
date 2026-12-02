@@ -4,6 +4,7 @@ from bento_beacon.utils.exceptions import InvalidFilterError
 from .data.service_responses import (
     katsu_projects_response,
     katsu_public_rules_response,
+    katsu_public_rules_with_rounding_response,
     katsu_config_search_fields_response,
     gohan_search_response,
     katsu_private_search_response,
@@ -171,7 +172,7 @@ def mock_permissions_dataset_counts_for_dataset_resource(app_config, aio):
     aio.post(authz_evaluate_url, payload={"result": [[False, False, True, True]]})
 
 
-def mock_katsu_public_rules(app_config, aio, project_id=None, dataset_id=None):
+def mock_katsu_public_rules(app_config, aio, project_id=None, dataset_id=None, rules=katsu_public_rules_response):
     params = ""
     if dataset_id or project_id:
         params = "?"
@@ -180,7 +181,7 @@ def mock_katsu_public_rules(app_config, aio, project_id=None, dataset_id=None):
         if project_id:
             params += f"project={PROJECT_1}"
     public_rules_url = app_config["KATSU_BASE_URL"] + app_config["KATSU_PUBLIC_RULES"] + params
-    aio.get(public_rules_url, payload=katsu_public_rules_response)
+    aio.get(public_rules_url, payload=rules)
 
 
 def mock_katsu_public_rules_mismatched_scope(app_config, aio):
@@ -707,6 +708,55 @@ def test_individuals_query_dataset_with_dataset_permissions(app_config, client, 
     data = response.get_json()
     assert response.status_code == 200
     assert data["responseSummary"]["numTotalResults"] == 9
+
+
+def test_individuals_query_counts_rounded_by_discovery_config(app_config, client, aio):
+    # counts-only permissions: threshold 5, rounding 5 from this project's discovery config
+    mock_permissions_dataset_counts_for_dataset_resource(app_config, aio)
+    mock_katsu_public_rules(
+        app_config,
+        aio,
+        project_id=PROJECT_1,
+        dataset_id=PROJECT_1_DATASET,
+        rules=katsu_public_rules_with_rounding_response,
+    )
+    mock_katsu_public_search_query(app_config, aio, KATSU_QUERY_PARAMS_DATASET_SCOPED)
+    mock_katsu_private_search_query_scoped(app_config, aio, project_id=PROJECT_1, dataset_id=PROJECT_1_DATASET)
+    mock_katsu_private_search_overview(app_config, aio)
+    mock_gohan_query(app_config, aio)
+    response = client.post(f"/{PROJECT_1}/individuals", json=DATASET_SCOPED_BEACON_REQUEST_BODY)
+    data = response.get_json()
+    assert response.status_code == 200
+
+    # 9 -> 10
+    assert data["responseSummary"]["numTotalResults"] == 10
+
+    # summary stats: each count and each bin rounded separately, sub-threshold bins removed
+    stats = data["info"]["bento"]
+    assert stats["biosamples"]["count"] == 15  # 13
+    assert stats["biosamples"]["sampled_tissue"] == [{"label": "blood", "value": 10}]  # 9
+    assert stats["experiments"]["count"] == 10  # 12
+    assert stats["experiments"]["experiment_type"] == [{"label": "WGS", "value": 10}]  # 9; 1 and 2 censored
+
+
+def test_individuals_query_full_permissions_not_rounded(app_config, client, aio):
+    mock_permissions_all(app_config, aio)
+    mock_katsu_public_rules(
+        app_config,
+        aio,
+        project_id=PROJECT_1,
+        dataset_id=PROJECT_1_DATASET,
+        rules=katsu_public_rules_with_rounding_response,
+    )
+    mock_katsu_public_search_query(app_config, aio, KATSU_QUERY_PARAMS_DATASET_SCOPED)
+    mock_katsu_private_search_query_scoped(app_config, aio, project_id=PROJECT_1, dataset_id=PROJECT_1_DATASET)
+    mock_katsu_private_search_overview(app_config, aio)
+    mock_gohan_query(app_config, aio)
+    response = client.post(f"/{PROJECT_1}/individuals", json=DATASET_SCOPED_BEACON_REQUEST_BODY)
+    data = response.get_json()
+    assert response.status_code == 200
+    assert data["responseSummary"]["numTotalResults"] == 9
+    assert data["info"]["bento"]["biosamples"]["count"] == 13
 
 
 # --------------------------------------------------------
