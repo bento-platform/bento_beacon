@@ -93,13 +93,10 @@ def swagger_template(url_map: Map) -> dict:
     template["info"]["title"] = f"{Config.BEACON_NAME} API"
     template["info"]["version"] = __version__
     template["servers"] = [{"url": Config.BEACON_BASE_URL or "/api/beacon"}]
-
     components = template["components"]
     components["parameters"]["limit"]["schema"]["default"] = Config.DEFAULT_PAGINATION_PAGE_SIZE
-
     request_body = components["schemas"]["BeaconRequestBody"]
     request_body["properties"]["meta"]["properties"]["apiVersion"]["example"] = Config.BEACON_SPEC_VERSION
-    request_body["example"]["meta"]["apiVersion"] = Config.BEACON_SPEC_VERSION
 
     # Set request/response granularities separately: the YAML merge key (<<) copies the anchored mapping,
     # so they don't share the enum

@@ -27,9 +27,9 @@ BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals",
 
 app = Flask(__name__)
 
-# The gateway strips its path prefix (/api/beacon) before forwarding and reports it in X-Forwarded-Prefix.
-# Gateway configuration in lib/gateway/beacon.conf.tpl
-# Grab the prefix so Swagger UI asset and spec links have valid URLs that work through the gateway.
+# The gateway strips its path prefix (/api/beacon) before forwarding
+# Grab the X-Forwarded-Prefix in lib/gateway/beacon.conf.tpl 
+# so Swagger UI asset and spec links have valid URLs that work through the gateway.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1)
 
 # find path for beacon-v2 spec
@@ -72,7 +72,7 @@ with app.app_context():
     if current_app.config["USE_BEACON_NETWORK"]:
         app.register_blueprint(network)
 
-# Swagger UI at /docs/, spec at /openapi.json, paths are generated from the registered routes above
+# Swagger UI served at /docs/, spec at /openapi.json, paths are generated from the registered routes above
 swagger = Swagger(app, config=SWAGGER_CONFIG, template=swagger_template(app.url_map), merge=True)
 
 
@@ -81,8 +81,8 @@ async def before_request():
     if request.blueprint == "info":
         return
     if request.blueprint == "flasgger":
-        # Swagger UI, spec and static assets are public documentation, not beacon queries:
-        # skip request parsing and permission checks, and tell the authz middleware they're allowed
+        # Swagger UI, spec and static assets are public documentation, not beacon queries
+        # authz should pass
         authz_middleware.mark_authz_done(request)
         return
     validate_request()
