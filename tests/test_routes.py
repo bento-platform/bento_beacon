@@ -772,3 +772,50 @@ def test_individuals_query_gohan_client_error(app_config, client, aio):
     mock_service_client_error(aio, "GET", url)
     response = client.post("/individuals", json=BEACON_REQUEST_BODY)
     assert response.status_code == 500
+
+
+# --------------------------------------------------------
+# swagger ui / openapi spec
+# --------------------------------------------------------
+
+
+def test_swagger_ui(client):
+    response = client.get("/docs/")
+    assert response.status_code == 200
+    assert "text/html" in response.content_type
+
+
+def test_openapi_spec(client):
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+    spec = response.get_json()
+    assert spec["servers"] == [{"url": "https://test.local/api/beacon"}]
+    assert "BeaconRequestBody" in spec["components"]["schemas"]
+    # scoped duplicates of each route are filtered out
+    assert not any("{project_id}" in path for path in spec["paths"])
+
+
+def test_swagger_ui_static_assets(client):
+    response = client.get("/flasgger_static/swagger-ui-bundle.js")
+    assert response.status_code == 200
+
+
+# --------------------------------------------------------
+# requests through the gateway (path prefix stripped, reported in X-Forwarded-Prefix)
+# --------------------------------------------------------
+
+GATEWAY_HEADERS = {"X-Forwarded-Prefix": "/api/beacon"}
+
+
+def test_swagger_ui_links_behind_gateway(client, aio):
+    html = client.get("/docs/", headers=GATEWAY_HEADERS).get_data(as_text=True)
+    assert '"/api/beacon/flasgger_static/swagger-ui-bundle.js"' in html
+    assert '"/api/beacon/openapi.json"' in html
+
+
+def test_swagger_ui_links_without_gateway(client, aio):
+    # direct (internal) requests keep unprefixed links
+    html = client.get("/docs/").get_data(as_text=True)
+    assert '"/flasgger_static/swagger-ui-bundle.js"' in html
+    assert '"/openapi.json"' in html
+

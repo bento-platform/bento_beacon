@@ -1,0 +1,137 @@
+# OpenAPI docs for the individuals endpoints (bento_beacon/endpoints/individuals.py).
+
+tags:
+  - name: Individuals
+    description: Query individuals (phenopackets) by phenotypic, clinical and genomic criteria.
+
+paths:
+  /individuals:
+    get:
+      tags: [Individuals]
+      summary: Query individuals
+      description: |
+        Returns individuals matching the query, as a boolean, count or record response.
+
+        With no query parameters, returns the total number of individuals.
+
+        GET supports genomic variant parameters, dataset scoping and granularity.
+        Filters are only supported via POST.
+
+        Anonymous users get `count` responses by default; small counts may be censored.
+        `record` granularity requires authorization.
+
+        Variant queries need `referenceName` and `start`, plus either `end` (range) or
+        `referenceBases` and `alternateBases` (sequence); gene queries use `geneId` instead of positions.
+      operationId: getIndividuals
+      parameters:
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: count
+        - $ref: "#/components/parameters/datasetIds"
+        - $ref: "#/components/parameters/assemblyId"
+        - $ref: "#/components/parameters/referenceName"
+        - $ref: "#/components/parameters/start"
+        - $ref: "#/components/parameters/end"
+        - $ref: "#/components/parameters/referenceBases"
+        - $ref: "#/components/parameters/alternateBases"
+        - $ref: "#/components/parameters/geneId"
+        - $ref: "#/components/parameters/variantType"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    post:
+      tags: [Individuals]
+      summary: Query individuals with filters
+      description: |
+        Returns individuals matching the query, as a boolean, count or record response.
+
+        Supports all query options: filters (see `/filtering_terms` for available IDs), genomic variant
+        parameters, dataset scoping, granularity and Bento summary statistics (`bento.showSummaryStatistics`).
+        All criteria are combined with AND.
+
+        Anonymous users get `count` responses by default; small counts may be censored.
+        `record` granularity requires authorization.
+      operationId: postIndividuals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeaconRequestBody"
+            examples:
+              filter:
+                $ref: "#/components/examples/FilterBySex"
+              filterRange:
+                $ref: "#/components/examples/FilterAgeOver40"
+              variant:
+                $ref: "#/components/examples/VariantInRegion"
+              summaryStatistics:
+                $ref: "#/components/examples/SummaryStatistics"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          description: Internal server error
+
+  /individuals/{id}:
+    get:
+      tags: [Individuals]
+      summary: Get an individual by ID
+      description: |
+        Returns the full record (phenopacket) for one individual, grouped by dataset.
+
+        Requires the authorization permission; returns 403 otherwise.
+        404 is only returned to authorized users, so IDs cannot be probed anonymously.
+      operationId: getIndividualById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+        - $ref: "#/components/parameters/datasetIds"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "500":
+          description: Internal server error
+    
+    # Isn't shown since it returns the same response as GET
+    # post:
+    #   tags: [Individuals]
+    #   summary: Get an individual by ID
+    #   description: |
+    #     Same as the GET variant; the request body can be used for dataset scoping
+    #     (`query.datasets.datasetIds`, which requires a project ID prefix).
+
+    #     Requires the authorization; returns 403 otherwise.
+    #   operationId: postIndividualById
+    #   parameters:
+    #     - $ref: "#/components/parameters/entryId"
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/BeaconRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/QueryOK"
+    #     "403":
+    #       description: Forbidden
+    #     "404":
+    #       description: Not found
+    #     "500":
+    #       description: Internal server error

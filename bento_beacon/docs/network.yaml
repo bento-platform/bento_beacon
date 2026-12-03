@@ -1,0 +1,57 @@
+# OpenAPI docs for the beacon network endpoints (bento_beacon/network/endpoints.py).
+# Only registered when the network is enabled (BENTO_BEACON_NETWORK_ENABLED), otherwise these docs are skipped.
+
+tags:
+  - name: Network
+    description: Query other beacons in a beacon network through this beacon.
+
+paths:
+  /network/beacons:
+    get:
+      tags: [Network]
+      summary: List network beacons
+      description: |
+        Returns the beacons in the network, from the network config. Also served at `/network`.
+      operationId: getNetworkBeacons
+      responses:
+        "200":
+          description: Network beacons
+          content:
+            application/json:
+              schema:
+                type: object
+        "500":
+          description: Internal server error
+
+  /network/beacons/{beacon_id}/{endpoint}:
+    post:
+      tags: [Network]
+      summary: Query a network beacon
+      description: |
+        Forwards the request body to one endpoint of a beacon in the network and returns its response.
+        GET requests return 501: the network only accepts POST.
+      operationId: postNetworkBeaconQuery
+      parameters:
+        - name: beacon_id
+          in: path
+          required: true
+          description: Beacon ID, from `/network/beacons`.
+          schema:
+            type: string
+        - name: endpoint
+          in: path
+          required: true
+          description: Query endpoint on that beacon, e.g. `individuals`.
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/BeaconRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/QueryOK"
+        "404":
+          description: Unknown beacon ID or endpoint
+        "415":
+          description: Missing or non-JSON request body
+        "500":
+          description: Internal server error
