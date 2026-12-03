@@ -19,7 +19,6 @@ async def censorship_settings_lookup() -> tuple[int, int, int]:
     project_id = view_args.get("project_id")
     dataset_id = query.get("dataset_id")
 
-    # rules come from the discovery config for this project / dataset
     max_filters, count_threshold, count_rounding = await katsu_censorship_settings(
         project_id=project_id, dataset_id=dataset_id
     )
@@ -76,15 +75,13 @@ async def get_count_rounding() -> int:
 def round_count(count: int, rounding: int) -> int:
     """
     Rounds to the nearest multiple of rounding, halves up, as katsu does.
-    Deterministic on purpose: random noise could be averaged out by repeating a query.
     """
     return count if rounding <= 0 else ((count + rounding // 2) // rounding) * rounding
 
 
 def censor_count(count: int, threshold: int, rounding: int) -> int:
     """
-    Counts at or below the threshold become 0.
-    Counts above it are rounded, but never down to 0, so a count that passed the threshold still shows as present.
+    Counts at or below the threshold become 0. Counts above it are rounded.
     """
     if count <= threshold:
         return 0

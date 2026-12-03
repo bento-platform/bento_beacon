@@ -414,7 +414,6 @@ async def katsu_censorship_settings(project_id=None, dataset_id=None) -> tuple[i
     )
     max_filters = rules.get("max_query_parameters")
     count_threshold = rules.get("count_threshold")
-    # optional rule, absent from older katsu versions: 0 means no rounding
     count_rounding = rules.get("count_rounding") or 0
     # return even if None
     return max_filters, count_threshold, count_rounding
