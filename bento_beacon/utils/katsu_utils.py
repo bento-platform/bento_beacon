@@ -405,7 +405,7 @@ async def overview_statistics(project_id=None, dataset_id=None):
     }
 
 
-async def katsu_censorship_settings(project_id=None, dataset_id=None) -> tuple[int | None, int | None]:
+async def katsu_censorship_settings(project_id=None, dataset_id=None) -> tuple[int | None, int | None, int]:
     rules = await katsu_get(
         current_app.config["KATSU_PUBLIC_RULES"],
         project_id=project_id,
@@ -414,5 +414,6 @@ async def katsu_censorship_settings(project_id=None, dataset_id=None) -> tuple[i
     )
     max_filters = rules.get("max_query_parameters")
     count_threshold = rules.get("count_threshold")
+    count_rounding = rules.get("count_rounding") or 0
     # return even if None
-    return max_filters, count_threshold
+    return max_filters, count_threshold, count_rounding
