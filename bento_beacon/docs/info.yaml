@@ -2,7 +2,7 @@
 
 tags:
   - name: Info
-    description: Beacon metadata, configuration and filtering terms.
+    description: Beacon metadata and filtering terms.
 
 paths:
   # /:
@@ -90,7 +90,7 @@ paths:
       tags: [Info]
       summary: Beacon info with overview
       description: |
-        Same as `/`, with an `overview` of the data in the beacon (variant counts and Bento summary statistics).
+        Overview of the data in the beacon (variant counts and Bento summary statistics).
         The overview is only available without a `/{project_id}` prefix; it is empty for scoped requests.
       operationId: getInfo
       responses:
@@ -99,18 +99,18 @@ paths:
         "500":
           description: Internal server error
 
-  /overview:
-    get:
-      tags: [Info]
-      summary: Beacon overview
-      description: |
-        Bento-specific endpoint, not part of the Beacon spec. Currently the same response as `/info`.
-      operationId: getOverview
-      responses:
-        "200":
-          $ref: "#/components/responses/InfoOK"
-        "500":
-          description: Internal server error
+  # /overview:
+  #   get:
+  #     tags: [Info]
+  #     summary: Beacon overview
+  #     description: |
+  #       Bento-specific endpoint, not part of the Beacon spec. Currently the same response as `/info`.
+  #     operationId: getOverview
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/InfoOK"
+  #       "500":
+  #         description: Internal server error
 
   /filtering_terms:
     get:

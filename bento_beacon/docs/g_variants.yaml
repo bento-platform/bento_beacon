@@ -48,7 +48,7 @@ paths:
 
     post:
       tags: [Genomic variants]
-      summary: Query genomic variants
+      summary: Query genomic variants with filters
       description: |
         Returns the number of variants matching the query, as a boolean or count response.
 

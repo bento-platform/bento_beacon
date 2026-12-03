@@ -1,4 +1,5 @@
 # OpenAPI docs for the cohorts endpoints (bento_beacon/endpoints/cohorts.py).
+# POST requests aren't shown since they return the same responses as GET.
 
 tags:
   - name: Cohorts
@@ -12,7 +13,7 @@ paths:
       description: |
         Returns the cohorts from the beacon config. The response is the same with or without a `/{project_id}` prefix.
 
-        The default granularity is `record`, which requires the `query:data` permission.
+        The default granularity is `record`, which requires authorization.
         Anonymous users can request `count` or `boolean` granularity, which return the same list of cohorts.
       operationId: getCohorts
       parameters:
@@ -36,7 +37,7 @@ paths:
     #   description: |
     #     Same as the GET variant.
 
-    #     The default granularity is `record`, which requires the `query:data` permission.
+    #     The default granularity is `record`, which requires authorization.
     #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
     #   operationId: postCohorts
     #   requestBody:
@@ -58,7 +59,7 @@ paths:
       description: |
         Returns one cohort from the beacon config. An unknown ID returns an empty `collections` list, not 404.
 
-        The default granularity is `record`, which requires the `query:data` permission.
+        The default granularity is `record`, which requires authorization.
         Anonymous users can request `count` or `boolean` granularity.
       operationId: getCohortById
       parameters:
@@ -71,7 +72,7 @@ paths:
             default: record
       responses:
         "200":
-          $ref: "#/components/responses/CollectionsOK"
+          $ref: "#/components/responses/CollectionOK"
         "403":
           description: Forbidden
         "500":
@@ -83,7 +84,7 @@ paths:
     #   description: |
     #     Same as the GET variant.
 
-    #     The default granularity is `record`, which requires the `query:data` permission.
+    #     The default granularity is `record`, which requires authorization.
     #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
     #   operationId: postCohortById
     #   parameters:
@@ -92,7 +93,7 @@ paths:
     #     $ref: "#/components/requestBodies/CollectionsRequest"
     #   responses:
     #     "200":
-    #       $ref: "#/components/responses/CollectionsOK"
+    #       $ref: "#/components/responses/CollectionOK"
     #     "403":
     #       description: Forbidden
     #     "415":

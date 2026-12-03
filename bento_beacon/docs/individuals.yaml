@@ -18,7 +18,7 @@ paths:
         Filters are only supported via POST.
 
         Anonymous users get `count` responses by default; small counts may be censored.
-        `record` granularity requires the `query:data` permission.
+        `record` granularity requires authorization.
 
         Variant queries need `referenceName` and `start`, plus either `end` (range) or
         `referenceBases` and `alternateBases` (sequence); gene queries use `geneId` instead of positions.
@@ -51,7 +51,7 @@ paths:
 
     post:
       tags: [Individuals]
-      summary: Query individuals
+      summary: Query individuals with filters
       description: |
         Returns individuals matching the query, as a boolean, count or record response.
 
@@ -60,7 +60,7 @@ paths:
         All criteria are combined with AND.
 
         Anonymous users get `count` responses by default; small counts may be censored.
-        `record` granularity requires the `query:data` permission.
+        `record` granularity requires authorization.
       operationId: postIndividuals
       requestBody:
         required: true
@@ -96,7 +96,7 @@ paths:
       description: |
         Returns the full record (phenopacket) for one individual, grouped by dataset.
 
-        Requires the `query:data` permission; returns 403 otherwise.
+        Requires the authorization permission; returns 403 otherwise.
         404 is only returned to authorized users, so IDs cannot be probed anonymously.
       operationId: getIndividualById
       parameters:
@@ -119,7 +119,7 @@ paths:
     #     Same as the GET variant; the request body can be used for dataset scoping
     #     (`query.datasets.datasetIds`, which requires a project ID prefix).
 
-    #     Requires the `query:data` permission; returns 403 otherwise.
+    #     Requires the authorization; returns 403 otherwise.
     #   operationId: postIndividualById
     #   parameters:
     #     - $ref: "#/components/parameters/entryId"

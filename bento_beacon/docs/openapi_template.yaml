@@ -302,6 +302,14 @@ components:
         info:
           type: object
 
+    Collection:
+      type: object
+      description: A dataset (`id`, `title`, `description`) or a cohort (as defined in `beacon_cohort.json`).
+      properties:
+        id:
+          type: string
+      additionalProperties: true
+
     BeaconCollectionsResponse:
       type: object
       properties:
@@ -314,6 +322,23 @@ components:
           properties:
             collections:
               type: array
+              items:
+                $ref: "#/components/schemas/Collection"
+        info:
+          type: object
+
+    BeaconCollectionResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+        responseSummary:
+          $ref: "#/components/schemas/ResponseSummary"
+        response:
+          type: object
+          properties:
+            collections:
+              $ref: "#/components/schemas/Collection"
         info:
           type: object
 
@@ -353,6 +378,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/BeaconCollectionsResponse"
+    CollectionOK:
+      description: Successful query (`collections` is an empty list if the ID isn't found)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/BeaconCollectionResponse"
     InfoOK:
       description: Successful operation
       content:
