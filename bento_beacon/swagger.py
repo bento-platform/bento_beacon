@@ -30,8 +30,8 @@ SWAGGER_CONFIG = {
     ],
 }
 
-_TEMPLATE_PATH = pathlib.Path(__file__).parent / "swagger_template.yaml"
 _DOCS_DIR = pathlib.Path(__file__).parent / "docs"
+_TEMPLATE_PATH = _DOCS_DIR / "openapi_template.yaml"
 
 # OpenAPI path item keys that aren't operations
 _PATH_ITEM_FIELDS = {"summary", "description", "parameters", "servers"}
@@ -49,7 +49,7 @@ def _openapi_path(flask_rule: str) -> str:
 
 def _merge_endpoint_docs(template: dict, url_map: Map):
     """
-    Add endpoint docs from docs/*.yaml (OpenAPI `tags` and `paths`) to the template.
+    Add endpoint docs from docs/*.yaml (OpenAPI `tags` and `paths`, all files except the template) to the template.
 
     Only paths and methods with a registered route are kept, so endpoint sets disabled in the beacon
     config aren't documented. Flasgger's @swag_from can't be used: its wrapper is synchronous
@@ -64,6 +64,8 @@ def _merge_endpoint_docs(template: dict, url_map: Map):
     tags = template.setdefault("tags", [])
 
     for docs_file in sorted(_DOCS_DIR.glob("*.yaml")):
+        if docs_file == _TEMPLATE_PATH:
+            continue
         docs = _load_yaml(docs_file)
         used_tags = set()
 
@@ -83,7 +85,7 @@ def _merge_endpoint_docs(template: dict, url_map: Map):
 
 def swagger_template(url_map: Map) -> dict:
     """
-    Shared components of the spec, loaded from swagger_template.yaml
+    Shared components of the spec, loaded from docs/openapi_template.yaml
     (based on beacon_request.py and beacon_response.py), with config-dependent
     values filled in, plus the endpoint docs from docs/*.yaml for registered routes.
     """

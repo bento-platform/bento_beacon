@@ -1,5 +1,4 @@
 # OpenAPI docs for the genomic variants endpoint (bento_beacon/endpoints/variants.py).
-# Layout and conventions: see individuals.yaml.
 
 tags:
   - name: Genomic variants

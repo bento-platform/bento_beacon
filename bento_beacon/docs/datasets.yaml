@@ -1,5 +1,4 @@
 # OpenAPI docs for the datasets endpoints (bento_beacon/endpoints/datasets.py).
-# Layout and conventions: see individuals.yaml.
 
 tags:
   - name: Datasets

@@ -1,10 +1,4 @@
 # OpenAPI docs for the individuals endpoints (bento_beacon/endpoints/individuals.py).
-#
-# Every file in bento_beacon/docs/ uses this layout: top-level `tags` and `paths`, as in an OpenAPI document.
-# swagger.py merges them into the spec, keeping only paths (and methods) whose routes are registered,
-# so endpoint sets disabled in the beacon config are not documented.
-# Paths are written without the gateway prefix and without the optional /{project_id} prefix.
-# Shared parameters, schemas and responses are defined in swagger_template.yaml.
 
 tags:
   - name: Individuals

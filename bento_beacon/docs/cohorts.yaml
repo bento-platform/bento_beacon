@@ -1,5 +1,4 @@
 # OpenAPI docs for the cohorts endpoints (bento_beacon/endpoints/cohorts.py).
-# Layout and conventions: see individuals.yaml.
 
 tags:
   - name: Cohorts

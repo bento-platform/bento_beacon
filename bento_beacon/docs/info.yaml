@@ -1,6 +1,4 @@
 # OpenAPI docs for the info endpoints (bento_beacon/endpoints/info.py and info_scoped.py).
-# Layout and conventions: see individuals.yaml.
-# These endpoints are always registered, and are public.
 
 tags:
   - name: Info

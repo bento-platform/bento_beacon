@@ -48,9 +48,7 @@ components:
       schema:
         type: integer
         minimum: 0
-        default: 10 # is replaced with with Config.DEFAULT_PAGINATION_PAGE_SIZE
-    # No `filters` query parameter: filters via GET currently cause a 500 (package_get_params passes plain
-    # strings, parse_query_params expects {id, operator, value} objects), so they're documented as POST-only.
+        default: 10 # replaced with with Config.DEFAULT_PAGINATION_PAGE_SIZE
     datasetIds:
       name: datasetIds
       in: query
@@ -179,7 +177,7 @@ components:
           properties:
             apiVersion:
               type: string
-              example: v2.1.1 # is replaced with with Config.BEACON_SPEC_VERSION
+              example: v2.1.1 # replaced with with Config.BEACON_SPEC_VERSION
             requestedSchemas:
               type: array
               items:
