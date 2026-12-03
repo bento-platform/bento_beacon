@@ -72,7 +72,6 @@ with app.app_context():
     if current_app.config["USE_BEACON_NETWORK"]:
         app.register_blueprint(network)
 
-# Swagger UI served at /docs/, spec at /openapi.json, paths are generated from the registered routes above
 swagger = Swagger(app, config=SWAGGER_CONFIG, template=swagger_template(app.url_map), merge=True)
 
 

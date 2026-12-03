@@ -7,55 +7,55 @@ tags:
     description: Beacon metadata, configuration and filtering terms.
 
 paths:
-  /:
-    get:
-      tags: [Info]
-      summary: Beacon info
-      description: |
-        Service info in Beacon format. With a `/{project_id}` prefix, the description comes from that
-        project's datasets; the rest of the response is the same for all projects.
-      operationId: getBeaconInfo
-      responses:
-        "200":
-          $ref: "#/components/responses/InfoOK"
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /:
+  #   get:
+  #     tags: [Info]
+  #     summary: Beacon info
+  #     description: |
+  #       Service info in Beacon format. With a `/{project_id}` prefix, the description comes from that
+  #       project's datasets; the rest of the response is the same for all projects.
+  #     operationId: getBeaconInfo
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/InfoOK"
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
 
-  /service-info:
-    get:
-      tags: [Info]
-      summary: GA4GH service info
-      description: |
-        Service info in [GA4GH service-info](https://github.com/ga4gh-discovery/ga4gh-service-info) format,
-        without the Beacon response wrapper. The same for all projects.
-      operationId: getServiceInfo
-      responses:
-        "200":
-          description: GA4GH service info
-          content:
-            application/json:
-              schema:
-                type: object
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /service-info:
+  #   get:
+  #     tags: [Info]
+  #     summary: GA4GH service info
+  #     description: |
+  #       Service info in [GA4GH service-info](https://github.com/ga4gh-discovery/ga4gh-service-info) format,
+  #       without the Beacon response wrapper. The same for all projects.
+  #     operationId: getServiceInfo
+  #     responses:
+  #       "200":
+  #         description: GA4GH service info
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
 
-  /configuration:
-    get:
-      tags: [Info]
-      summary: Beacon configuration
-      description: Entry types available in this beacon and its production status (`DEV` or `PROD`).
-      operationId: getConfiguration
-      responses:
-        "200":
-          $ref: "#/components/responses/InfoOK"
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /configuration:
+  #   get:
+  #     tags: [Info]
+  #     summary: Beacon configuration
+  #     description: Entry types available in this beacon and its production status (`DEV` or `PROD`).
+  #     operationId: getConfiguration
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/InfoOK"
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
 
   /entry_types:
     get:
@@ -71,21 +71,21 @@ paths:
         "500":
           description: Internal server error
 
-  /map:
-    get:
-      tags: [Info]
-      summary: Beacon map
-      description: |
-        Root URL of each endpoint set enabled in this beacon. With a `/{project_id}` prefix,
-        the URLs include the prefix.
-      operationId: getMap
-      responses:
-        "200":
-          $ref: "#/components/responses/InfoOK"
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /map:
+  #   get:
+  #     tags: [Info]
+  #     summary: Beacon map
+  #     description: |
+  #       Root URL of each endpoint set enabled in this beacon. With a `/{project_id}` prefix,
+  #       the URLs include the prefix.
+  #     operationId: getMap
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/InfoOK"
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
 
   /info:
     get:
@@ -133,38 +133,38 @@ paths:
         "500":
           description: Internal server error
 
-  /individual_schema:
-    get:
-      tags: [Info]
-      summary: Individual schema
-      description: JSON schema for individuals (phenopackets), from Katsu. Not wrapped in a Beacon response.
-      operationId: getIndividualSchema
-      responses:
-        "200":
-          description: JSON schema
-          content:
-            application/json:
-              schema:
-                type: object
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /individual_schema:
+  #   get:
+  #     tags: [Info]
+  #     summary: Individual schema
+  #     description: JSON schema for individuals (phenopackets), from Katsu. Not wrapped in a Beacon response.
+  #     operationId: getIndividualSchema
+  #     responses:
+  #       "200":
+  #         description: JSON schema
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
 
-  /experiment_schema:
-    get:
-      tags: [Info]
-      summary: Experiment schema
-      description: JSON schema for experiments, from Katsu. Not wrapped in a Beacon response.
-      operationId: getExperimentSchema
-      responses:
-        "200":
-          description: JSON schema
-          content:
-            application/json:
-              schema:
-                type: object
-        "400":
-          description: Unknown project ID
-        "500":
-          description: Internal server error
+  # /experiment_schema:
+  #   get:
+  #     tags: [Info]
+  #     summary: Experiment schema
+  #     description: JSON schema for experiments, from Katsu. Not wrapped in a Beacon response.
+  #     operationId: getExperimentSchema
+  #     responses:
+  #       "200":
+  #         description: JSON schema
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #       "400":
+  #         description: Unknown project ID
+  #       "500":
+  #         description: Internal server error
