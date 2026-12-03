@@ -111,7 +111,8 @@ paths:
           description: Not found
         "500":
           description: Internal server error
-
+    
+    # Isn't shown since it returns the same response as GET
     # post:
     #   tags: [Individuals]
     #   summary: Get an individual by ID
