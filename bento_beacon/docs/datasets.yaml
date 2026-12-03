@@ -31,26 +31,26 @@ paths:
         "500":
           description: Internal server error
 
-    post:
-      tags: [Datasets]
-      summary: List datasets
-      description: |
-        Same as the GET variant.
+    # post:
+    #   tags: [Datasets]
+    #   summary: List datasets
+    #   description: |
+    #     Same as the GET variant.
 
-        The default granularity is `record`, which requires the `query:data` permission.
-        Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
-      operationId: postDatasets
-      requestBody:
-        $ref: "#/components/requestBodies/BeaconRequest"
-      responses:
-        "200":
-          $ref: "#/components/responses/CollectionsOK"
-        "403":
-          description: Forbidden
-        "415":
-          description: Missing or non-JSON request body
-        "500":
-          description: Internal server error
+    #     The default granularity is `record`, which requires the `query:data` permission.
+    #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+    #   operationId: postDatasets
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/CollectionsRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/CollectionsOK"
+    #     "403":
+    #       description: Forbidden
+    #     "415":
+    #       description: Missing or non-JSON request body
+    #     "500":
+    #       description: Internal server error
 
   /datasets/{id}:
     get:
@@ -78,25 +78,25 @@ paths:
         "500":
           description: Internal server error
 
-    post:
-      tags: [Datasets]
-      summary: Get a dataset by ID
-      description: |
-        Same as the GET variant.
+    # post:
+    #   tags: [Datasets]
+    #   summary: Get a dataset by ID
+    #   description: |
+    #     Same as the GET variant.
 
-        The default granularity is `record`, which requires the `query:data` permission.
-        Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
-      operationId: postDatasetById
-      parameters:
-        - $ref: "#/components/parameters/entryId"
-      requestBody:
-        $ref: "#/components/requestBodies/BeaconRequest"
-      responses:
-        "200":
-          $ref: "#/components/responses/CollectionsOK"
-        "403":
-          description: Forbidden
-        "415":
-          description: Missing or non-JSON request body
-        "500":
-          description: Internal server error
+    #     The default granularity is `record`, which requires the `query:data` permission.
+    #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+    #   operationId: postDatasetById
+    #   parameters:
+    #     - $ref: "#/components/parameters/entryId"
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/CollectionsRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/CollectionsOK"
+    #     "403":
+    #       description: Forbidden
+    #     "415":
+    #       description: Missing or non-JSON request body
+    #     "500":
+    #       description: Internal server error

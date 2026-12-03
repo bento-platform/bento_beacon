@@ -118,25 +118,25 @@ paths:
         "500":
           description: Internal server error
 
-    post:
-      tags: [Individuals]
-      summary: Get an individual by ID
-      description: |
-        Same as the GET variant; the request body can be used for dataset scoping
-        (`query.datasets.datasetIds`, which requires a project ID prefix).
+    # post:
+    #   tags: [Individuals]
+    #   summary: Get an individual by ID
+    #   description: |
+    #     Same as the GET variant; the request body can be used for dataset scoping
+    #     (`query.datasets.datasetIds`, which requires a project ID prefix).
 
-        Requires the `query:data` permission; returns 403 otherwise.
-      operationId: postIndividualById
-      parameters:
-        - $ref: "#/components/parameters/entryId"
-      requestBody:
-        $ref: "#/components/requestBodies/BeaconRequest"
-      responses:
-        "200":
-          $ref: "#/components/responses/QueryOK"
-        "403":
-          description: Forbidden
-        "404":
-          description: Not found
-        "500":
-          description: Internal server error
+    #     Requires the `query:data` permission; returns 403 otherwise.
+    #   operationId: postIndividualById
+    #   parameters:
+    #     - $ref: "#/components/parameters/entryId"
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/BeaconRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/QueryOK"
+    #     "403":
+    #       description: Forbidden
+    #     "404":
+    #       description: Not found
+    #     "500":
+    #       description: Internal server error

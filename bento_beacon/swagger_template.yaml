@@ -66,10 +66,6 @@ components:
       required: true
       schema:
         type: string
-
-    # Genomic variant query parameters (GET /individuals and GET /g_variants).
-    # No `example` values: Swagger UI pre-fills them in "Try it out", and a partial
-    # variant query (e.g. assemblyId and referenceName only) is rejected with 400.
     assemblyId:
       name: assemblyId
       in: query
@@ -378,6 +374,13 @@ components:
       value:
         meta:
           apiVersion: v2.1.1
+    CountGranularity:
+      summary: Count granularity (no authorization needed)
+      value:
+        meta:
+          apiVersion: v2.1.1
+        query:
+          requestedGranularity: count
     FilterBySex:
       summary: Filter by sex
       value:
@@ -434,5 +437,14 @@ components:
           examples:
             minimal:
               $ref: "#/components/examples/MinimalRequest"
-            filter:
-              $ref: "#/components/examples/FilterBySex"
+    CollectionsRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/BeaconRequestBody"
+          examples:
+            count:
+              $ref: "#/components/examples/CountGranularity"
+            record:
+              $ref: "#/components/examples/MinimalRequest"
