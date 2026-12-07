@@ -1,3 +1,4 @@
+import pytest
 from copy import deepcopy
 from aiohttp import ClientError
 from bento_beacon.utils.exceptions import InvalidFilterError
@@ -63,6 +64,7 @@ PROJECT_1 = "fake_project_123"
 PROJECT_1_DATASET = "abc123"
 PROJECT_2 = "fake_project_345"
 PROJECT_2_DATASET = "dataset-345-01"
+PROJECT_2_DATASET_2 = "dataset-345-02"
 
 DATASET_SCOPED_BEACON_REQUEST_BODY = deepcopy(BEACON_REQUEST_BODY)
 DATASET_SCOPED_BEACON_REQUEST_BODY["query"]["datasets"] = {"datasetIds": [PROJECT_1_DATASET]}
@@ -249,8 +251,32 @@ def mock_katsu_private_search_query_scoped(app_config, aio, project_id=None, dat
     aio.post(private_search_url, payload=katsu_private_search_response)
 
 
-def mock_katsu_private_search_overview(app_config, aio):
-    search_overview_url = app_config["KATSU_BASE_URL"] + app_config["KATSU_SEARCH_OVERVIEW"]
+def mock_katsu_private_search_matches(app_config, aio, matches_by_dataset, query=""):
+    url = app_config["KATSU_BASE_URL"] + app_config["KATSU_SEARCH_ENDPOINT"] + query
+    results = {d: {"data_type": "phenopacket", "matches": m} for d, m in matches_by_dataset.items()}
+    aio.post(url, payload={"results": results})
+
+
+def mock_katsu_dataset_list(app_config, aio):
+    url = app_config["KATSU_BASE_URL"] + app_config["KATSU_PROJECTS_ENDPOINT"] + "?page_size=10000"
+    aio.get(url, payload=katsu_projects_response)
+
+
+def mock_two_datasets_with_different_rules(app_config, aio):
+    # instance rules, then one rounding to 5 and one to 10
+    mock_katsu_public_rules(app_config, aio)
+    mock_katsu_dataset_list(app_config, aio)
+    for project, dataset, rounding in (
+        (PROJECT_1, PROJECT_1_DATASET, 5),
+        (PROJECT_2, PROJECT_2_DATASET, 10),
+        (PROJECT_2, PROJECT_2_DATASET_2, 0),
+    ):
+        url = app_config["KATSU_BASE_URL"] + app_config["KATSU_PUBLIC_RULES"] + f"?dataset={dataset}&project={project}"
+        aio.get(url, payload={**katsu_public_rules_response, "count_rounding": rounding})
+
+
+def mock_katsu_private_search_overview(app_config, aio, query=""):
+    search_overview_url = app_config["KATSU_BASE_URL"] + app_config["KATSU_SEARCH_OVERVIEW"] + query
     aio.post(search_overview_url, payload=katsu_private_search_overview_response)
 
 
@@ -702,7 +728,11 @@ def test_individuals_query_dataset_with_dataset_permissions(app_config, client, 
     mock_katsu_public_rules(app_config, aio, project_id=PROJECT_1, dataset_id=PROJECT_1_DATASET)
     mock_katsu_public_search_query(app_config, aio, KATSU_QUERY_PARAMS_DATASET_SCOPED)
     mock_katsu_private_search_query_scoped(app_config, aio, project_id=PROJECT_1, dataset_id=PROJECT_1_DATASET)
-    mock_katsu_private_search_overview(app_config, aio)
+    ids = katsu_private_search_response["results"][PROJECT_2_DATASET]["matches"][:9]
+    mock_katsu_private_search_matches(
+        app_config, aio, {PROJECT_1_DATASET: ids}, query=f"?project={PROJECT_1}&dataset={PROJECT_1_DATASET}"
+    )
+    mock_katsu_private_search_overview(app_config, aio, query=f"?project={PROJECT_1}&dataset={PROJECT_1_DATASET}")
     mock_gohan_query(app_config, aio)
     response = client.post(f"/{PROJECT_1}/individuals", json=DATASET_SCOPED_BEACON_REQUEST_BODY)
     data = response.get_json()
@@ -722,7 +752,11 @@ def test_individuals_query_counts_rounded_by_discovery_config(app_config, client
     )
     mock_katsu_public_search_query(app_config, aio, KATSU_QUERY_PARAMS_DATASET_SCOPED)
     mock_katsu_private_search_query_scoped(app_config, aio, project_id=PROJECT_1, dataset_id=PROJECT_1_DATASET)
-    mock_katsu_private_search_overview(app_config, aio)
+    ids = katsu_private_search_response["results"][PROJECT_2_DATASET]["matches"][:9]
+    mock_katsu_private_search_matches(
+        app_config, aio, {PROJECT_1_DATASET: ids}, query=f"?project={PROJECT_1}&dataset={PROJECT_1_DATASET}"
+    )
+    mock_katsu_private_search_overview(app_config, aio, query=f"?project={PROJECT_1}&dataset={PROJECT_1_DATASET}")
     mock_gohan_query(app_config, aio)
     response = client.post(f"/{PROJECT_1}/individuals", json=DATASET_SCOPED_BEACON_REQUEST_BODY)
     data = response.get_json()
@@ -757,6 +791,72 @@ def test_individuals_query_full_permissions_not_rounded(app_config, client, aio)
     assert response.status_code == 200
     assert data["responseSummary"]["numTotalResults"] == 9
     assert data["info"]["bento"]["biosamples"]["count"] == 13
+
+
+# --------------------------------------------------------
+# counts aggregated over datasets
+# --------------------------------------------------------
+
+PERMISSIONS_INSTANCE_COUNTS = [False, False, True, True, True, True]
+
+
+def mock_permissions_instance_counts(app_config, aio):
+    mock_retrieve_token(app_config, aio)
+    aio.post(app_config["AUTHZ_URL"] + "/policy/evaluate", payload={"result": [PERMISSIONS_INSTANCE_COUNTS]})
+
+
+def individual_ids(prefix, n):
+    return [f"{prefix}-{i}" for i in range(n)]
+
+
+def test_individuals_query_rounds_each_dataset_then_adds(app_config, client, aio):
+    mock_permissions_instance_counts(app_config, aio)
+    mock_two_datasets_with_different_rules(app_config, aio)
+    ids_1, ids_2 = individual_ids("a", 13), individual_ids("b", 13)
+    url = app_config["KATSU_BASE_URL"] + app_config["KATSU_BEACON_SEARCH"] + "?" + KATSU_QUERY_PARAMS
+    aio.get(url, payload={"count": 26, "matches": ids_1 + ids_2})
+    mock_katsu_private_search_matches(app_config, aio, {PROJECT_1_DATASET: ids_1, PROJECT_2_DATASET: ids_2})
+    for project, dataset in ((PROJECT_1, PROJECT_1_DATASET), (PROJECT_2, PROJECT_2_DATASET)):
+        mock_katsu_private_search_overview(app_config, aio, query=f"?project={project}&dataset={dataset}")
+    request_body = deepcopy(BEACON_REQUEST_BODY)
+    request_body["query"]["requestParameters"] = {}
+    response = client.post("/individuals", json=request_body)
+    data = response.get_json()
+    assert response.status_code == 200
+
+    # 13 -> 15 and 13 -> 10
+    assert data["responseSummary"]["numTotalResults"] == 25
+
+    # each dataset: biosamples 13, blood 9
+    stats = data["info"]["bento"]
+    assert stats["biosamples"]["count"] == 15 + 10
+    assert stats["biosamples"]["sampled_tissue"] == [{"label": "blood", "value": 10 + 10}]
+
+
+def test_individuals_no_query_rounds_each_dataset_then_adds(app_config, client, aio):
+    mock_permissions_instance_counts(app_config, aio)
+    mock_two_datasets_with_different_rules(app_config, aio)
+    # the third dataset is below its threshold, so adds nothing
+    for project, dataset, count in (
+        (PROJECT_1, PROJECT_1_DATASET, 13),
+        (PROJECT_2, PROJECT_2_DATASET, 13),
+        (PROJECT_2, PROJECT_2_DATASET_2, 3),
+    ):
+        url = app_config["KATSU_BASE_URL"] + app_config["KATSU_INDIVIDUALS_ENDPOINT"]
+        aio.get(url + f"?page_size=1&project={project}&dataset={dataset}", payload={"count": count})
+    response = client.get("/individuals")
+    assert response.status_code == 200
+    assert response.get_json()["responseSummary"]["numTotalResults"] == 25
+
+
+@pytest.mark.parametrize("totals, expected", [({"s1": 13, "s2": 13}, 26), ({"s1": 2, "s2": 3}, 0)])
+def test_variants_threshold_on_total_without_rounding(app_config, client, aio, totals, expected):
+    mock_permissions_instance_counts(app_config, aio)
+    mock_katsu_public_rules(app_config, aio, rules=katsu_public_rules_with_rounding_response)
+    aio.get(app_config["GOHAN_BASE_URL"] + app_config["GOHAN_OVERVIEW_ENDPOINT"], payload={"sampleIDs": totals})
+    response = client.get("/g_variants")
+    assert response.status_code == 200
+    assert response.get_json()["responseSummary"]["numTotalResults"] == expected
 
 
 # --------------------------------------------------------

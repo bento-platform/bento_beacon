@@ -17,29 +17,35 @@ KATSU_BAD_DISCOVERY_KEY_MESSAGE = "Unsupported field used in query"
 KATSU_BAD_DISCOVERY_VALUE_MESSAGE = "Invalid value used in field query"
 
 
-async def katsu_filters_query(beacon_filters, datatype, get_biosample_ids=False, project_id=None, dataset_id=None):
+async def katsu_matches_by_dataset(
+    beacon_filters, datatype, get_biosample_ids=False, project_id=None, dataset_id=None
+) -> dict[str, list]:
     payload = katsu_json_payload(beacon_filters, datatype, get_biosample_ids)
     response = await katsu_post(payload, project_id=project_id, dataset_id=dataset_id)
     results = response.get("results")
-    match_list = []
 
     if results is None:
         raise APIException(message=BEACON_ERROR_MESSAGE_FOR_KATSU_FAILURE)
 
-    # response correct but nothing found
-    if not results:
-        return []
-        # return {"count": 0, "results": []}
+    # empty if response correct but nothing found
+    return {d: value.get("matches") for d, value in results.items() if value.get("data_type") == datatype}
 
-    # possibly multiple projects/datasets, combine results:
-    # - count response only wants one count
-    # - full record response is split by dataset, but this is reconstructed from ids
+
+async def katsu_filters_query(beacon_filters, datatype, get_biosample_ids=False, project_id=None, dataset_id=None):
+    matches_by_dataset = await katsu_matches_by_dataset(
+        beacon_filters, datatype, get_biosample_ids, project_id=project_id, dataset_id=dataset_id
+    )
+    # possibly multiple projects/datasets, combine results
     # consider splitting results here once gohan is scoped
-    for value in results.values():
-        if value.get("data_type") == datatype:
-            match_list = match_list + value.get("matches")
+    return list({match for matches in matches_by_dataset.values() for match in matches})
 
-    return list(set(match_list))
+
+async def individual_ids_by_dataset(individual_ids, project_id=None, dataset_id=None) -> dict[str, list]:
+    if not individual_ids:
+        return {}
+    filters = [{"id": "subject.id", "operator": "#in", "value": individual_ids}]
+    matches = await katsu_matches_by_dataset(filters, "phenopacket", project_id=project_id, dataset_id=dataset_id)
+    return {d: list(set(ids)) for d, ids in matches.items()}
 
 
 async def katsu_filters_and_sample_ids_query(beacon_filters, datatype, sample_ids, project_id=None, dataset_id=None):
@@ -348,6 +354,21 @@ async def katsu_datasets(project_id=None):
     return datasets
 
 
+async def katsu_dataset_scopes(project_id=None) -> list[tuple[str, str]]:
+    """
+    (project id, dataset id) for every dataset in a project, or in the whole instance.
+    """
+    response = await katsu_get(
+        current_app.config["KATSU_PROJECTS_ENDPOINT"],
+        entity_id=project_id,
+        # katsu paginates the project list, ask for the largest page
+        query_dict={} if project_id else {"page_size": "10000"},
+        requires_auth="none",
+    )
+    projects = [response] if project_id is not None else response.get("results", [])
+    return [(p["identifier"], d["identifier"]) for p in projects for d in p.get("datasets", [])]
+
+
 async def katsu_dataset_by_id(id, project_id=None):
     datasets = await katsu_datasets(project_id=project_id)
     result = [d for d in datasets if d.get("identifier") == id]
@@ -370,11 +391,11 @@ async def biosample_ids_for_individuals(individual_ids):
     return await katsu_filters_query(filters, "phenopacket", get_biosample_ids=True)
 
 
-# scope done elsewhere, summary based on ids
-async def search_summary_statistics(ids):
+# summary based on ids, optionally narrowed to a project / dataset
+async def search_summary_statistics(ids, project_id=None, dataset_id=None):
     endpoint = current_app.config["KATSU_SEARCH_OVERVIEW"]
     payload = {"id": ids}
-    return await katsu_post(payload, endpoint)
+    return await katsu_post(payload, endpoint, project_id=project_id, dataset_id=dataset_id)
 
 
 async def overview_statistics(project_id=None, dataset_id=None):
