@@ -11,7 +11,6 @@ from . import __version__
 from .config_files.config import Config
 from .constants import GRANULARITY_BOOLEAN, GRANULARITY_COUNT, GRANULARITY_RECORD
 
-
 __all__ = ["SWAGGER_CONFIG", "swagger_template"]
 
 

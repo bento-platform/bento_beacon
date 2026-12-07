@@ -28,7 +28,7 @@ BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals",
 app = Flask(__name__)
 
 # The gateway strips its path prefix (/api/beacon) before forwarding
-# Grab the X-Forwarded-Prefix in lib/gateway/beacon.conf.tpl 
+# Grab the X-Forwarded-Prefix in lib/gateway/beacon.conf.tpl
 # so Swagger UI asset and spec links have valid URLs that work through the gateway.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1)
 
@@ -98,9 +98,9 @@ def generic_exception_handler(e):
     # Assume we've determined this exception is OK to show upstream (i.e., not mask with a 403 Forbidden),
     # and mark the request authz as completed.
     authz_middleware.mark_authz_done(request)
-    
+
     # Situations where we may want to mask, e.g., 404s include situations where a specific ID is involved;
-    # if we don't mask 404s there, the IDs in a dataset could be enumerated + guessed. 
+    # if we don't mask 404s there, the IDs in a dataset could be enumerated + guessed.
     if isinstance(e, APIException):
         current_app.logger.error(f"API Exception: {e.message}")
         return beacon_error_response(e.message, e.status_code), e.status_code
