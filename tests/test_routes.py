@@ -1,4 +1,6 @@
+import re
 from copy import deepcopy
+from html import unescape
 from aiohttp import ClientError
 from bento_beacon.utils.exceptions import InvalidFilterError
 from .data.service_responses import (
@@ -781,8 +783,10 @@ def test_individuals_query_gohan_client_error(app_config, client, aio):
 
 def test_swagger_ui(client):
     response = client.get("/docs/")
+    html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "text/html" in response.content_type
+    assert f"<title>Beacon - Swagger</title>" in html
 
 
 def test_openapi_spec(client):
