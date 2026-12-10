@@ -786,7 +786,7 @@ def test_swagger_ui(client):
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "text/html" in response.content_type
-    assert f"<title>Beacon - Swagger</title>" in html
+    assert f"<title>Beacon - Swagger Docs</title>" in html
 
 
 def test_openapi_spec(client):

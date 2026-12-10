@@ -18,7 +18,7 @@ SWAGGER_CONFIG = {
     "openapi": "3.0.3",
     "uiversion": 3,
     "specs_route": "/docs/",
-    "title": "Beacon - Swagger",
+    "title": "Beacon - Swagger Docs",
     "auth": {},
     "specs": [
         {
