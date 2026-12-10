@@ -1,0 +1,102 @@
+# OpenAPI docs for the cohorts endpoints (bento_beacon/endpoints/cohorts.py).
+# POST requests aren't shown since they return the same responses as GET.
+
+tags:
+  - name: Cohorts
+    description: Cohorts defined in the beacon config (`beacon_cohort.json`).
+
+paths:
+  /cohorts:
+    get:
+      tags: [Cohorts]
+      summary: List cohorts
+      description: |
+        Returns the cohorts from the beacon config. The response is the same with or without a `/{project_id}` prefix.
+
+        The default granularity is `record`, which requires authorization.
+        Anonymous users can request `count` or `boolean` granularity, which return the same list of cohorts.
+      operationId: getCohorts
+      parameters:
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: record
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionsOK"
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    # post:
+    #   tags: [Cohorts]
+    #   summary: List cohorts
+    #   description: |
+    #     Same as the GET variant.
+
+    #     The default granularity is `record`, which requires authorization.
+    #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+    #   operationId: postCohorts
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/CollectionsRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/CollectionsOK"
+    #     "403":
+    #       description: Forbidden
+    #     "415":
+    #       description: Missing or non-JSON request body
+    #     "500":
+    #       description: Internal server error
+
+  /cohorts/{id}:
+    get:
+      tags: [Cohorts]
+      summary: Get a cohort by ID
+      description: |
+        Returns one cohort from the beacon config. An unknown ID returns an empty `collections` list, not 404.
+
+        The default granularity is `record`, which requires authorization.
+        Anonymous users can request `count` or `boolean` granularity.
+      operationId: getCohortById
+      parameters:
+        - $ref: "#/components/parameters/entryId"
+        - name: requestedGranularity
+          in: query
+          schema:
+            type: string
+            enum: [boolean, count, record]
+            default: record
+      responses:
+        "200":
+          $ref: "#/components/responses/CollectionOK"
+        "403":
+          description: Forbidden
+        "500":
+          description: Internal server error
+
+    # post:
+    #   tags: [Cohorts]
+    #   summary: Get a cohort by ID
+    #   description: |
+    #     Same as the GET variant.
+
+    #     The default granularity is `record`, which requires authorization.
+    #     Anonymous users can request `count` or `boolean` granularity (`query.requestedGranularity`).
+    #   operationId: postCohortById
+    #   parameters:
+    #     - $ref: "#/components/parameters/entryId"
+    #   requestBody:
+    #     $ref: "#/components/requestBodies/CollectionsRequest"
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/CollectionOK"
+    #     "403":
+    #       description: Forbidden
+    #     "415":
+    #       description: Missing or non-JSON request body
+    #     "500":
+    #       description: Internal server error

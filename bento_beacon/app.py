@@ -1,6 +1,7 @@
 import logging
 import os
 from flask import Flask, current_app, request
+from flasgger import Swagger
 from urllib.parse import urlunsplit
 from .endpoints.info import info
 from .endpoints.info_scoped import info_scoped
@@ -12,17 +13,24 @@ from .endpoints.datasets import datasets
 from .network.endpoints import network
 from .utils.exceptions import APIException
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from .authz.middleware import authz_middleware
 from .config_files.config import Config
 from .utils.beacon_response import beacon_error_response
 from .utils.beacon_request import save_request_data, validate_request, verify_permissions
 from .utils.beacon_response import init_response_data
 from .utils.censorship import set_censorship
+from .swagger import SWAGGER_CONFIG, swagger_template
 
 REQUEST_SPEC_RELATIVE_PATH = "beacon-v2/framework/json/requests/"
 BEACON_MODELS = ["analyses", "biosamples", "cohorts", "datasets", "individuals", "runs", "variants"]
 
 app = Flask(__name__)
+
+# The gateway strips its path prefix (/api/beacon) before forwarding
+# Grab the X-Forwarded-Prefix in lib/gateway/beacon.conf.tpl
+# so Swagger UI asset and spec links have valid URLs that work through the gateway.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1)
 
 # find path for beacon-v2 spec
 app_parent_dir = os.path.dirname(app.root_path)
@@ -64,10 +72,17 @@ with app.app_context():
     if current_app.config["USE_BEACON_NETWORK"]:
         app.register_blueprint(network)
 
+swagger = Swagger(app, config=SWAGGER_CONFIG, template=swagger_template(app.url_map), merge=True)
+
 
 @app.before_request
 async def before_request():
     if request.blueprint == "info":
+        return
+    if request.blueprint == "flasgger":
+        # Swagger UI, spec and static assets are public documentation, not beacon queries
+        # authz should pass
+        authz_middleware.mark_authz_done(request)
         return
     validate_request()
     await save_request_data()
@@ -83,9 +98,9 @@ def generic_exception_handler(e):
     # Assume we've determined this exception is OK to show upstream (i.e., not mask with a 403 Forbidden),
     # and mark the request authz as completed.
     authz_middleware.mark_authz_done(request)
+
     # Situations where we may want to mask, e.g., 404s include situations where a specific ID is involved;
     # if we don't mask 404s there, the IDs in a dataset could be enumerated + guessed.
-
     if isinstance(e, APIException):
         current_app.logger.error(f"API Exception: {e.message}")
         return beacon_error_response(e.message, e.status_code), e.status_code
