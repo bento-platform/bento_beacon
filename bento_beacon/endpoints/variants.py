@@ -1,6 +1,6 @@
 from flask import Blueprint, g
 from ..authz.middleware import authz_middleware
-from ..utils.beacon_response import build_query_response, add_info_to_response, zero_count_response
+from ..utils.beacon_response import build_query_response, add_info_to_response
 from ..utils.gohan_utils import query_gohan, gohan_total_variants_count, gohan_totals_by_sample_id
 from ..utils.search import biosample_id_search
 
@@ -34,7 +34,7 @@ async def get_variants():
             config_filters=config_filters,
         )
         if not sample_ids:
-            return await zero_count_response()
+            return await build_query_response(ids=[])
 
     # finally, find relevant variants, depending on whether a variants query was made
     if variants_query:

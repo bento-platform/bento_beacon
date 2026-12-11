@@ -1,6 +1,11 @@
+import asyncio
 from flask import Blueprint, g
 from functools import reduce
-from ..authz.utils import has_download_data_permissions, requires_full_record_permissions
+from ..authz.utils import (
+    has_download_data_permissions,
+    has_full_record_permissions,
+    requires_full_record_permissions,
+)
 from ..utils.beacon_request import summary_stats_requested
 from ..utils.beacon_response import (
     add_info_to_response,
@@ -15,7 +20,9 @@ from ..utils.katsu_utils import (
     katsu_total_individuals_count,
     search_from_config,
     phenopackets_for_ids,
+    individual_ids_by_dataset,
 )
+from ..utils.censorship import get_dataset_rules
 from ..utils.search import biosample_id_search
 from ..utils.handover_utils import handover_for_ids
 from ..utils.exceptions import NotFoundException
@@ -41,10 +48,14 @@ async def get_individuals(project_id=None):
     # TODO: save 400ms on beacon UI startup by not calling katsu twice
     if no_query:
         add_info_to_response("no query found, returning total count")
-        total_count = await katsu_total_individuals_count(project_id=project_id, dataset_id=dataset_id)
+        total_count, counts_by_dataset = None, None
+        if has_full_record_permissions(g.permissions):
+            total_count = await katsu_total_individuals_count(project_id=project_id, dataset_id=dataset_id)
+        else:
+            counts_by_dataset = await total_individuals_counts_by_dataset()
         if summary_stats_requested():
             await add_overview_stats_to_response(project_id=project_id, dataset_id=dataset_id)
-        return await build_query_response(num_total_results=total_count)
+        return await build_query_response(num_total_results=total_count, counts_by_dataset=counts_by_dataset)
 
     # ----------------------------------------------------------
     #  collect biosample ids from variant and experiment search
@@ -87,10 +98,26 @@ async def get_individuals(project_id=None):
     # baroque syntax but covers all cases
     individual_ids = list(reduce(set.intersection, (set(ids) for ids in individual_results.values())))
 
-    if summary_stats_requested():
-        await add_stats_to_response(individual_ids, project_id, dataset_id)
+    ids_by_dataset = {}
+    if not has_full_record_permissions(g.permissions):
+        ids_by_dataset = await individual_ids_by_dataset(individual_ids, project_id, dataset_id)
 
-    return await build_query_response(ids=individual_ids, full_record_handler=individuals_full_results)
+    if summary_stats_requested():
+        await add_stats_to_response(individual_ids, project_id, dataset_id, ids_by_dataset=ids_by_dataset)
+
+    return await build_query_response(
+        ids=individual_ids,
+        counts_by_dataset={d: len(ids) for d, ids in ids_by_dataset.items()},
+        full_record_handler=individuals_full_results,
+    )
+
+
+async def total_individuals_counts_by_dataset():
+    rules = await get_dataset_rules()
+    counts = await asyncio.gather(
+        *(katsu_total_individuals_count(project_id=r.project_id, dataset_id=d) for d, r in rules.items())
+    )
+    return dict(zip(rules, counts))
 
 
 # TODO: pagination (ideally after katsu search gets paginated)
