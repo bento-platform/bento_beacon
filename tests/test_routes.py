@@ -849,6 +849,44 @@ def test_individuals_no_query_rounds_each_dataset_then_adds(app_config, client, 
     assert response.get_json()["responseSummary"]["numTotalResults"] == 25
 
 
+def mock_dataset_rules_failing(app_config, aio, failing_datasets):
+    # instance rules, then rules for each dataset, rounding to 5, except those failing:
+    # one fails with a katsu error, the others answer with no threshold
+    mock_katsu_public_rules(app_config, aio)
+    mock_katsu_dataset_list(app_config, aio)
+    datasets = ((PROJECT_1, PROJECT_1_DATASET), (PROJECT_2, PROJECT_2_DATASET), (PROJECT_2, PROJECT_2_DATASET_2))
+    for i, (project, dataset) in enumerate(datasets):
+        url = app_config["KATSU_BASE_URL"] + app_config["KATSU_PUBLIC_RULES"] + f"?dataset={dataset}&project={project}"
+        if dataset not in failing_datasets:
+            aio.get(url, payload=katsu_public_rules_with_rounding_response)
+        elif i % 2 == 0:
+            mock_service_down_response(aio, "GET", url)
+        else:
+            aio.get(url, payload={"max_query_parameters": 2})
+
+
+def test_individuals_no_query_censors_datasets_with_unreadable_rules(app_config, client, aio):
+    mock_permissions_instance_counts(app_config, aio)
+    mock_dataset_rules_failing(app_config, aio, failing_datasets={PROJECT_2_DATASET, PROJECT_2_DATASET_2})
+    # only the dataset with readable rules is counted
+    url = app_config["KATSU_BASE_URL"] + app_config["KATSU_INDIVIDUALS_ENDPOINT"]
+    aio.get(url + f"?page_size=1&project={PROJECT_1}&dataset={PROJECT_1_DATASET}", payload={"count": 13})
+    response = client.get("/individuals")
+    assert response.status_code == 200
+    # 13 -> 15, the other datasets add nothing
+    assert response.get_json()["responseSummary"]["numTotalResults"] == 15
+
+
+def test_individuals_no_query_errors_when_no_dataset_rules_readable(app_config, client, aio):
+    mock_permissions_instance_counts(app_config, aio)
+    mock_dataset_rules_failing(
+        app_config, aio, failing_datasets={PROJECT_1_DATASET, PROJECT_2_DATASET, PROJECT_2_DATASET_2}
+    )
+    response = client.get("/individuals")
+    # an error, not a censored "no results"
+    assert response.status_code == 500
+
+
 @pytest.mark.parametrize("totals, expected", [({"s1": 13, "s2": 13}, 26), ({"s1": 2, "s2": 3}, 0)])
 def test_variants_threshold_on_total_without_rounding(app_config, client, aio, totals, expected):
     mock_permissions_instance_counts(app_config, aio)

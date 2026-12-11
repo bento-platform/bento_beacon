@@ -54,12 +54,20 @@ class DatasetRules(NamedTuple):
     rounding: int
 
 
-async def _rules_for_dataset(project_id: str, dataset_id: str) -> DatasetRules:
-    _, threshold, rounding = await katsu_censorship_settings(project_id=project_id, dataset_id=dataset_id)
+async def _rules_for_dataset(project_id: str, dataset_id: str) -> DatasetRules | None:
+    """
+    None if katsu fails or has no threshold for this dataset: the dataset is then fully censored.
+    """
+    try:
+        _, threshold, rounding = await katsu_censorship_settings(project_id=project_id, dataset_id=dataset_id)
+    except APIException:
+        threshold = None
     if threshold is None:
-        raise APIException(
-            message=f"error reading censorship settings from katsu: project_id: {project_id}, dataset_id: {dataset_id}"
+        current_app.logger.error(
+            "error reading censorship settings from katsu, censoring dataset: "
+            + f"project_id: {project_id}, dataset_id: {dataset_id}"
         )
+        return None
     return DatasetRules(project_id, threshold, rounding)
 
 
@@ -67,6 +75,7 @@ async def get_dataset_rules() -> dict[str, DatasetRules]:
     """
     Censorship rules for every dataset in the scope of this request, keyed by dataset id.
     Aggregated counts are censored per dataset with these, then added up.
+    A dataset whose rules can't be read is left out, so it adds nothing.
     """
     if (rules := g.get("dataset_rules")) is not None:
         return rules
@@ -81,7 +90,13 @@ async def get_dataset_rules() -> dict[str, DatasetRules]:
 
     scopes = await katsu_dataset_scopes(project_id)
     results = await asyncio.gather(*(_rules_for_dataset(p, d) for p, d in scopes))
-    g.dataset_rules = {d: r for (_, d), r in zip(scopes, results)}
+    rules = {d: r for (_, d), r in zip(scopes, results) if r is not None}
+    # if no dataset's rules can be read, katsu is likely down: report an error, not "no results"
+    if scopes and not rules:
+        raise APIException(
+            message=f"error reading censorship settings from katsu for any dataset: project_id: {project_id}"
+        )
+    g.dataset_rules = rules
     return g.dataset_rules
 
 
